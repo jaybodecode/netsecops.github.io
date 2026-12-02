@@ -1,0 +1,172 @@
+{
+  "id": "a40a913a-275d-4ae3-82a1-e9720a48cc84",
+  "slug": "q-dir-desktopok-utilities-compromised-in-supply-chain-attack",
+  "headline": "Windows Utilities Q-Dir, DesktopOK Compromised to Push Python RAT",
+  "title": "Q-Dir & DesktopOK Installers Trojanized in Supply Chain Attack",
+  "summary": "The official website for popular freeware Windows utilities Q-Dir and DesktopOK was compromised in a supply chain attack. According to researchers at AhnLab, trojanized installers delivered a Python-based remote access trojan (RAT) that evades detection by running the legitimate application while covertly downloading the payload from a C2 server.",
+  "full_report": "## Executive Summary\nA software supply chain attack has compromised the official installers for **Q-Dir** and **DesktopOK**, two widely-used freeware utilities for Windows from developer **SoftwareOK**. Security researchers from **[AhnLab Security Intelligence Center (ASEC)](https://asec.ahnlab.com/en/)** discovered that attackers trojanized the installation files available on the official website. The malicious installers execute the legitimate application to avoid suspicion while silently downloading and installing a Python-based Remote Access Trojan (RAT). The RAT is capable of command execution, file transfer, and data theft, and it attempts to evade numerous antivirus products.\n\n## Threat Overview\nThe attack targets users who download the affected software directly from the `softwareok.com` website or through the applications' built-in update function. The compromised installers for Q-Dir (versions 12.83.0.0, 12.84.0.0, 12.85.0.0) and DesktopOK (versions 12.82.0.0, 12.85.0.0) were modified to include malicious logic.\n\nThe attack proceeds as follows:\n1.  A user runs the trojanized installer.\n2.  The installer launches the legitimate, correctly signed application, providing a normal user experience.\n3.  In the background, the installer connects to a command-and-control (C2) server at `mail.c1a2[.]top`.\n4.  It downloads the main RAT payload, a `.7z` archive, and uses a legitimate `7-Zip` command-line tool to decompress it.\n5.  The Python RAT is executed, establishing persistence and giving the attacker control over the victim's machine.\n\n## Technical Analysis\nThis attack demonstrates several sophisticated techniques to evade detection and maintain persistence.\n- **[`T1195.002 - Compromise Software Supply Chain`](https://attack.mitre.org/techniques/T1195/002/):** The core of the attack is compromising a legitimate software distribution channel to deliver malware to unsuspecting users.\n- **[`T1105 - Ingress Tool Transfer`](https://attack.mitre.org/techniques/T1105/):** The initial installer acts as a dropper, downloading the main payload from an external C2 server.\n- **[`T1218.010 - Regsvr32`](https://attack.mitre.org/techniques/T1218/010/):** The malware uses a masquerading technique, executing the legitimate application to hide its malicious background activity.\n- **[`T1053.005 - Scheduled Task`](https://attack.mitre.org/techniques/T1053/005/):** The RAT creates a scheduled task, often impersonating a legitimate process like Microsoft Edge, to ensure it runs automatically upon system startup.\n- **[`T1564.001 - Hidden Files and Directories`](https://attack.mitre.org/techniques/T1564/001/):** The malware hides its components to evade casual inspection by the user.\n\nThe Python RAT itself is feature-rich, enabling attackers to execute shell commands, run Python code, upload/download files, capture screenshots, and collect system information. Notably, it includes a function to check for the presence of 1,206 different security products, indicating a clear intent to evade endpoint detection and response (EDR) solutions. Researchers also found Chinese language comments in the malware's code, though attribution remains unconfirmed.\n\n## Impact Assessment\nUsers who installed or updated the affected versions of Q-Dir and DesktopOK are at risk. The compromise of their systems could lead to:\n- **Data Theft:** The RAT can be used to steal sensitive personal and financial information.\n- **Further Infection:** The attacker can use the initial access to deploy other malware, such as ransomware or spyware.\n- **Botnet Enrollment:** Compromised machines could be incorporated into a botnet for use in other malicious activities.\nThe attack's stealthy nature means users could be compromised for an extended period without any obvious signs of infection.\n\n## IOCs — Directly from Articles\n| Type | Value | Description |\n|---|---|---|\n| `domain` | `mail.c1a2[.]top` | C2 server used to download the Python RAT payload. |\n\n## Cyber Observables — Hunting Hints\nSecurity teams can hunt for signs of this infection using the following observables:\n\n| Type | Value / Pattern | Description | Context |\n|---|---|---|---|\n| `network_traffic_pattern` | Outbound connections to `mail.c1a2[.]top`. | This is the primary indicator of an active infection. | Firewall logs, DNS logs, Proxy logs | \n| `process_name` | `Q-Dir.exe`, `DesktopOK.exe` | Look for these processes making unexpected network connections or spawning child processes like `cmd.exe` or `7z.exe`. | EDR, Process monitoring tools | \n| `service_name` | Scheduled tasks with names mimicking `MicrosoftEdge*`. | The RAT creates a scheduled task for persistence. | Windows Task Scheduler, Event ID 4698 | \n| `file_path` | `%APPDATA%\\Roaming\\` | The malware may drop its components in this common location. | File integrity monitoring, EDR | \n\n## Detection & Response\n**Detection:**\n- **Network Monitoring:** Block and alert on any traffic to the known C2 domain `mail.c1a2[.]top`.\n- **Endpoint Detection:** Use an EDR solution to monitor for `Q-Dir.exe` or `DesktopOK.exe` spawning suspicious child processes. Create detection rules for the creation of scheduled tasks that execute scripts from unusual locations.\n- **File Hashing:** Compare the hashes of installed `Q-Dir.exe` and `DesktopOK.exe` files against known good values from the developer or security community.\n\n**Response:**\n1.  Isolate any machine found to be communicating with the C2 server.\n2.  Remove the malicious scheduled task and any dropped malware files.\n3.  Uninstall the compromised software.\n4.  Perform a full system scan with an updated antivirus tool.\n5.  Assume user credentials have been compromised and initiate password resets for the affected user.\n\n## Mitigation\n- **[`M1038 - Execution Prevention`](https://attack.mitre.org/mitigations/M1038/):** Use application control solutions like AppLocker to prevent the execution of unauthorized scripts and executables from user-writable directories like `%APPDATA%`.\n- **[`M1037 - Filter Network Traffic`](https://attack.mitre.org/mitigations/M1037/):** Implement egress filtering to block outbound connections to known malicious domains and non-standard ports.\n- **[`M1045 - Code Signing`](https://attack.mitre.org/mitigations/M1045/):** While the legitimate part of the app was signed, organizations can enforce policies that only allow trusted publishers. Verifying file integrity before execution can also help.\n- **[`M1017 - User Training`](https://attack.mitre.org/mitigations/M1017/):** Advise users to be cautious when installing freeware and to download software only from official sources, though in this case the official source itself was compromised.",
+  "twitter_post": "SUPPLY CHAIN ATTACK: Popular Windows utilities Q-Dir & DesktopOK compromised. Trojanized installers from the official site drop a Python RAT. Check for connections to mail.c1a2[.]top. #SupplyChain #Malware #RAT",
+  "meta_description": "A supply chain attack compromised the official installers for Q-Dir and DesktopOK, using them to distribute a Python-based remote access trojan (RAT).",
+  "category": [
+    "Supply Chain Attack",
+    "Malware",
+    "Threat Intelligence"
+  ],
+  "severity": "high",
+  "entities": [
+    {
+      "name": "SoftwareOK",
+      "type": "vendor"
+    },
+    {
+      "name": "Q-Dir",
+      "type": "product"
+    },
+    {
+      "name": "DesktopOK",
+      "type": "product"
+    },
+    {
+      "name": "AhnLab Security Intelligence Center (ASEC)",
+      "type": "security_organization"
+    },
+    {
+      "name": "Python RAT",
+      "type": "malware"
+    }
+  ],
+  "cves": [],
+  "sources": [
+    {
+      "url": "https://thehackernews.com/2026/11/hackers-trojanize-official-q-dir-and.html",
+      "title": "Hackers Trojanize Official Q-Dir and DesktopOK Installers to Push Python RAT",
+      "friendly_name": "The Hacker News",
+      "website": "thehackernews.com",
+      "date": "2026-11-29"
+    },
+    {
+      "url": "https://asec.ahnlab.com/en/96827/",
+      "title": "Legitimate Installers (Q-Dir, DesktopOK) Being Distributed With Malware",
+      "friendly_name": "AhnLab Security Intelligence Center",
+      "website": "asec.ahnlab.com",
+      "date": "2026-11-28"
+    },
+    {
+      "url": "https://www.bleepingcomputer.com/news/security/q-dir-and-desktopok-windows-utilities-compromised-to-push-python-rat/",
+      "title": "Q-Dir and DesktopOK Windows utilities compromised to push Python RAT",
+      "friendly_name": "BleepingComputer",
+      "website": "bleepingcomputer.com",
+      "date": "2026-11-29"
+    },
+    {
+      "url": "https://brandefense.io/security-news/q-dir-desktopok-supply-chain-attack/",
+      "title": "Q-Dir and DesktopOK Compromised in Supply Chain Attack",
+      "friendly_name": "Brandefense",
+      "website": "brandefense.io",
+      "date": "2026-11-29"
+    }
+  ],
+  "events": [],
+  "mitre_techniques": [
+    {
+      "id": "T1195.002",
+      "name": "Compromise Software Supply Chain",
+      "tactic": "Initial Access"
+    },
+    {
+      "id": "T1105",
+      "name": "Ingress Tool Transfer",
+      "tactic": "Command and Control"
+    },
+    {
+      "id": "T1053.005",
+      "name": "Scheduled Task",
+      "tactic": "Persistence"
+    },
+    {
+      "id": "T1071.001",
+      "name": "Web Protocols",
+      "tactic": "Command and Control"
+    }
+  ],
+  "mitre_mitigations": [
+    {
+      "id": "M1038",
+      "name": "Execution Prevention",
+      "description": "Use application allowlisting to prevent the execution of unauthorized tools like the downloaded RAT.",
+      "domain": "enterprise"
+    },
+    {
+      "id": "M1037",
+      "name": "Filter Network Traffic",
+      "description": "Implement network egress filtering to block connections to known malicious domains and prevent malware from downloading its second stage.",
+      "domain": "enterprise"
+    },
+    {
+      "id": "M1049",
+      "name": "Antivirus/Antimalware",
+      "description": "Keep antivirus and EDR signatures up to date to detect the trojanized installers and the RAT payload.",
+      "domain": "enterprise"
+    },
+    {
+      "id": "M1045",
+      "name": "Code Signing",
+      "description": "Verify the digital signatures of all downloaded software. While the legitimate part of the app was signed, the overall package was not, which could be a detection point.",
+      "domain": "enterprise"
+    }
+  ],
+  "d3fend_countermeasures": [],
+  "iocs": [
+    {
+      "type": "domain",
+      "value": "mail.c1a2[.]top",
+      "description": "C2 server used to download the Python RAT payload."
+    }
+  ],
+  "cyber_observables": [
+    {
+      "type": "process_name",
+      "value": "7z.exe",
+      "description": "The legitimate 7-Zip command-line tool being spawned as a child process of the Q-Dir or DesktopOK installers.",
+      "context": "EDR logs, Windows Event ID 4688",
+      "confidence": "high"
+    },
+    {
+      "type": "service_name",
+      "value": "MicrosoftEdgeUpdateTask",
+      "description": "The RAT creates a scheduled task for persistence, often with a name that impersonates a legitimate Microsoft Edge process.",
+      "context": "Windows Task Scheduler, SIEM alerts on new scheduled task creation (Event ID 4698)",
+      "confidence": "medium"
+    },
+    {
+      "type": "network_traffic_pattern",
+      "value": "Outbound DNS queries or HTTP connections to mail.c1a2[.]top",
+      "description": "Direct communication with the known malicious C2 server is a high-confidence indicator of compromise.",
+      "context": "DNS logs, firewall logs, proxy logs, NetFlow",
+      "confidence": "high"
+    }
+  ],
+  "tags": [
+    "supply chain attack",
+    "malware",
+    "python",
+    "rat",
+    "q-dir",
+    "desktopok",
+    "asec"
+  ],
+  "extract_datetime": "2026-11-29T15:00:00.000Z",
+  "impact_scope": {
+    "geographic_scope": "global",
+    "industries_affected": [
+      "Technology"
+    ],
+    "other_affected": [
+      "Users of freeware Windows utilities"
+    ]
+  },
+  "pub_date": "2026-11-29",
+  "reading_time_minutes": 5,
+  "createdAt": "2026-11-29T15:00:00.000Z",
+  "updatedAt": "2026-11-29T15:00:00.000Z"
+}

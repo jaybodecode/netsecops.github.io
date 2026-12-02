@@ -1,0 +1,232 @@
+{
+  "id": "9bfe6451-bfae-498a-80c7-a6009bbcc720",
+  "slug": "vietnam-linked-weavelotus-apt-targets-southeast-asian-governments",
+  "headline": "Suspected Vietnamese APT 'WeaveLotus' Targets Southeast Asian Governments",
+  "title": "WeaveLotus Espionage Campaign 'RedOps' Hits SE Asia",
+  "summary": "A suspected Vietnam-sponsored cyber-espionage group, tracked as WeaveLotus, has been linked to a campaign named 'RedOps' that targeted government and military entities in Thailand and the Philippines. Between August and September 2026, the group exploited vulnerabilities in public-facing web applications to breach networks and exfiltrate gigabytes of sensitive data related to defense matters in the South China Sea. The attackers used living-off-the-land techniques and open-source tools to maintain persistence and move laterally.",
+  "full_report": "## Executive Summary\n\nSecurity researchers from **[SOCRadar](https://socradar.io/)** have uncovered a cyber-espionage campaign, codenamed \"RedOps,\" attributed to a suspected Vietnam-sponsored threat actor named **WeaveLotus**. The campaign, active between August and September 2026, successfully breached at least five government, military, and legislative organizations in Thailand and the Philippines. The attackers' primary goal appears to be intelligence gathering on regional military agreements and defense issues concerning the South China Sea. By exploiting known vulnerabilities in public-facing web applications, the group exfiltrated gigabytes of sensitive data, including 19 GB of documents from a Thai legislative body and over 31,000 files from a Thai military organization.\n\n---\n\n## Threat Overview\n\nWeaveLotus is a sophisticated threat actor that focuses on espionage rather than financial gain. The \"RedOps\" campaign showcases their ability to achieve objectives without relying on custom malware, instead leveraging known vulnerabilities and open-source tools.\n\nThe group's initial access vector was the exploitation of public-facing web applications. Confirmed entry points include:\n*   A critical RCE flaw in **GeoServer** (**[CVE-2024-36401](https://nvd.nist.gov/vuln/detail/CVE-2024-36401)**, CVSS 9.8)\n*   Default administrator credentials in **JasperReports**\n*   A blind SQL injection flaw in **osTicket** (**[CVE-2021-42235](https://nvd.nist.gov/vuln/detail/CVE-2021-42235)**, CVSS 9.8)\n*   A misconfigured **Laravel** application in debug mode\n\nAfter gaining a foothold, the operators used reverse SSH tunnels and SOCKS5 proxies for persistent command and control. They moved laterally by exploiting Active Directory trust relationships and used the **GodPotato** tool for privilege escalation on Windows systems. The campaign also involved reconnaissance against over 30 government entities in Indonesia, demonstrating the group's broad interest in the region.\n\nSOCRadar attributes the campaign to a Vietnam-based actor with moderate confidence, citing Vietnamese-language code comments and activity during UTC+7 business hours. A direct link to the well-known Vietnamese APT group **OceanLotus (APT32)** was considered but assessed with low confidence.\n\n---\n\n## Technical Analysis\n\nWeaveLotus's TTPs demonstrate a focus on stealth and operational security by using common tools and techniques:\n\n*   **Initial Access:** The group exclusively used [`T1190 - Exploit Public-Facing Application`](https://attack.mitre.org/techniques/T1190/) by targeting known, high-severity CVEs and misconfigurations in open-source software.\n*   **Privilege Escalation:** On compromised Windows hosts, the group used the GodPotato tool to escalate privileges from a service account to SYSTEM ([`T1068 - Exploitation for Privilege Escalation`](https://attack.mitre.org/techniques/T1068/)).\n*   **Command and Control:** They established persistent C2 channels using reverse SSH tunnels and the **Chisel** tool for SOCKS5 proxying ([`T1090.002 - External Proxy`](https://attack.mitre.org/techniques/T1090/002/)).\n*   **Lateral Movement:** The attackers exploited trust relationships between Active Directory domains to pivot from a compromised web server into the broader government network, accessing third-party document management systems ([`T1199 - Trusted Relationship`](https://attack.mitre.org/techniques/T1199/)).\n*   **Exfiltration:** Data was exfiltrated over their C2 channels ([`T1041 - Exfiltration Over C2 Channel`](https://attack.mitre.org/techniques/T1041/)).\n\n---\n\n## Impact Assessment\n\nThe \"RedOps\" campaign resulted in a significant intelligence loss for the targeted nations.\n\n*   **Data Exfiltration:** The theft of gigabytes of data, including national strategy documents, budgets, and military files, provides the sponsoring nation with a strategic advantage.\n*   **Espionage:** The intelligence gathered on South China Sea defense matters and military agreements could influence geopolitical negotiations and military posture in the region.\n*   **Network Compromise:** The successful intrusion into multiple government networks demonstrates security gaps that could be exploited by other threat actors.\n\n---\n\n## IOCs — Directly from Articles\n\nNo specific Indicators of Compromise (IOCs) like IP addresses or file hashes were provided in the source articles.\n\n---\n\n## Cyber Observables — Hunting Hints\n\nSecurity teams can hunt for WeaveLotus activity by looking for the following:\n\n| Type | Value | Description | Context |\n|---|---|---|---|\n| `url_pattern` | `/geoserver/web/` | Exploitation attempts against GeoServer instances, particularly for CVE-2024-36401. | WAF Logs, Web Server Logs |\n| `process_name` | `GodPotato.exe` | Presence or execution of the GodPotato privilege escalation tool on Windows servers. | EDR, Host-based Logs |\n| `command_line_pattern` | `chisel client ...` or `ssh -R ...` | Outbound connections using Chisel or reverse SSH tunnels from web servers to external IPs. | EDR, Firewall Logs, Process Execution Logs |\n| `log_source` | JasperReports logs | Login attempts using default credentials like `jasperadmin:jasperadmin`. | Application Logs |\n\n---\n\n## Detection & Response\n\n*   **Web Application Monitoring:** Deploy a Web Application Firewall (WAF) to detect and block exploitation attempts against known vulnerabilities like those in GeoServer and osTicket.\n*   **EDR and Process Monitoring:** Use an Endpoint Detection and Response (EDR) solution to monitor for the execution of suspicious tools like GodPotato and Chisel. Alert on web server processes (`w3wp.exe`, `httpd`, `nginx`) spawning command shells or making outbound network connections.\n*   **Network Egress Filtering:** Monitor and restrict outbound traffic from servers in the DMZ. Reverse SSH tunnels and SOCKS proxies can be detected by analyzing traffic patterns and protocols on non-standard ports.\n\n---\n\n## Mitigation\n\nThis campaign highlights the importance of securing the internet-facing perimeter.\n\n*   **Patch Management ([M1051 - Update Software](https://attack.mitre.org/mitigations/M1051/)):** Prioritize and rapidly patch all public-facing applications, especially for critical vulnerabilities like **CVE-2024-36401**.\n*   **Secure Configuration ([M1054 - Software Configuration](https://attack.mitre.org/mitigations/M1054/)):** Change default administrator credentials on all software (e.g., JasperReports). Disable debug modes on production applications (e.g., Laravel).\n*   **Network Segmentation ([M1030 - Network Segmentation](https://attack.mitre.org/mitigations/M1030/)):** Segment web servers from the internal corporate network. Do not allow web servers to initiate connections to internal domain controllers or file shares unless absolutely necessary.\n*   **Application Whitelisting ([M1038 - Execution Prevention](https://attack.mitre.org/mitigations/M1038/)):** On critical servers, use application whitelisting to prevent the execution of unauthorized tools like GodPotato or Chisel.",
+  "twitter_post": "Suspected Vietnamese APT 'WeaveLotus' targets Thai & Filipino governments in 'RedOps' espionage campaign. Group exploited public web apps (CVE-2024-36401) to steal gigabytes of military & government data. #APT #WeaveLotus #CyberEspionage",
+  "meta_description": "A suspected Vietnam-sponsored APT group, WeaveLotus, targeted government and military entities in Thailand and the Philippines, stealing gigabytes of data by exploiting public web apps.",
+  "category": [
+    "Threat Actor",
+    "Cyberattack",
+    "Data Breach"
+  ],
+  "severity": "high",
+  "entities": [
+    {
+      "name": "WeaveLotus",
+      "type": "threat_actor"
+    },
+    {
+      "name": "SOCRadar",
+      "type": "security_organization",
+      "url": "https://socradar.io/"
+    },
+    {
+      "name": "GodPotato",
+      "type": "malware"
+    },
+    {
+      "name": "Chisel",
+      "type": "malware"
+    },
+    {
+      "name": "GeoServer",
+      "type": "product"
+    },
+    {
+      "name": "JasperReports",
+      "type": "product"
+    },
+    {
+      "name": "osTicket",
+      "type": "product"
+    },
+    {
+      "name": "Laravel",
+      "type": "product"
+    },
+    {
+      "name": "OceanLotus",
+      "type": "threat_actor",
+      "url": "https://attack.mitre.org/groups/G0050/"
+    }
+  ],
+  "cves": [
+    {
+      "id": "CVE-2024-36401",
+      "cvss_score": 9.8,
+      "severity": "critical"
+    },
+    {
+      "id": "CVE-2021-42235",
+      "cvss_score": 9.8,
+      "severity": "critical"
+    }
+  ],
+  "sources": [
+    {
+      "url": "https://socradar.io/blog/redops-weavelotus-southeast-asian-governments/",
+      "title": "RedOps: WeaveLotus Targets Southeast Asian Governments",
+      "friendly_name": "SOCRadar",
+      "website": "socradar.io",
+      "date": "2026-11-26"
+    },
+    {
+      "url": "https://qpulse.quasarcybertech.com/news/9330/weavelotus-espionage-campaign-targets-southeast-asian-government-and-military-infrastructure",
+      "title": "qpulse.quasarcybertech.com",
+      "friendly_name": "QPulse",
+      "website": "qpulse.quasarcybertech.com"
+    },
+    {
+      "url": "https://mallory.ai/stories/01a21807-65c4-79a0-b05f-bbab86be2740",
+      "title": "WeaveLotus Compromises Five Southeast Asian Organizations in RedOps Espionage Campaign",
+      "friendly_name": "Mallory",
+      "website": "mallory.ai",
+      "date": "2026-11-27"
+    },
+    {
+      "url": "https://gbhackers.com/military-files-exposed/",
+      "title": "WeaveLotus APT Group Breach Military and Government Bodies in Thailand and Philippines",
+      "friendly_name": "GBHackers on Security",
+      "website": "gbhackers.com",
+      "date": "2026-11-27"
+    },
+    {
+      "url": "https://mallory.ai/actors/01a218be-59ec-772e-8957-8f6a6077c515",
+      "title": "WeaveLotus Compromises Five Southeast Asian Organizations in RedOps Espionage Campaign",
+      "friendly_name": "Mallory",
+      "website": "mallory.ai",
+      "date": "2026-11-27"
+    }
+  ],
+  "events": [
+    {
+      "datetime": "2026-08",
+      "summary": "The 'RedOps' campaign by WeaveLotus begins."
+    },
+    {
+      "datetime": "2026-09",
+      "summary": "The 'RedOps' campaign concludes after two months of activity."
+    },
+    {
+      "datetime": "2026-11-26",
+      "summary": "SOCRadar publishes its report on the WeaveLotus 'RedOps' campaign."
+    }
+  ],
+  "mitre_techniques": [
+    {
+      "id": "T1190",
+      "name": "Exploit Public-Facing Application",
+      "tactic": "Initial Access"
+    },
+    {
+      "id": "T1068",
+      "name": "Exploitation for Privilege Escalation",
+      "tactic": "Privilege Escalation"
+    },
+    {
+      "id": "T1090.002",
+      "name": "External Proxy",
+      "tactic": "Command and Control"
+    },
+    {
+      "id": "T1199",
+      "name": "Trusted Relationship",
+      "tactic": "Lateral Movement"
+    },
+    {
+      "id": "T1041",
+      "name": "Exfiltration Over C2 Channel",
+      "tactic": "Exfiltration"
+    }
+  ],
+  "mitre_mitigations": [
+    {
+      "id": "M1051",
+      "name": "Update Software",
+      "description": "Prioritize patching of public-facing applications to close the known vulnerabilities used by WeaveLotus for initial access.",
+      "domain": "enterprise"
+    },
+    {
+      "id": "M1054",
+      "name": "Software Configuration",
+      "description": "Harden application configurations by changing default credentials and disabling debug modes in production environments.",
+      "domain": "enterprise"
+    },
+    {
+      "id": "M1030",
+      "name": "Network Segmentation",
+      "description": "Isolate DMZ servers from internal networks to prevent attackers from moving laterally after an initial compromise.",
+      "domain": "enterprise"
+    },
+    {
+      "id": "M1038",
+      "name": "Execution Prevention",
+      "description": "Use application control or whitelisting on critical servers to block the execution of unauthorized post-exploitation tools like GodPotato and Chisel.",
+      "domain": "enterprise"
+    }
+  ],
+  "d3fend_countermeasures": [],
+  "iocs": [],
+  "cyber_observables": [
+    {
+      "type": "url_pattern",
+      "value": "/geoserver/web/",
+      "description": "Exploitation attempts against GeoServer instances, specifically related to CVE-2024-36401.",
+      "context": "WAF Logs, Web Server Access Logs",
+      "confidence": "high"
+    },
+    {
+      "type": "process_name",
+      "value": "GodPotato.exe",
+      "description": "Execution of the GodPotato privilege escalation tool on Windows servers, often used to escalate from service accounts to SYSTEM.",
+      "context": "EDR alerts, Windows Event ID 4688",
+      "confidence": "high"
+    },
+    {
+      "type": "command_line_pattern",
+      "value": "chisel client",
+      "description": "Command line usage of the Chisel tool to establish a SOCKS proxy or reverse tunnel for C2 communications.",
+      "context": "Process execution logs, EDR",
+      "confidence": "high"
+    },
+    {
+      "type": "command_line_pattern",
+      "value": "ssh -R",
+      "description": "Use of reverse SSH tunneling from a compromised server to an external attacker-controlled machine.",
+      "context": "Process execution logs, Firewall logs",
+      "confidence": "medium"
+    }
+  ],
+  "tags": [
+    "APT",
+    "WeaveLotus",
+    "cyber espionage",
+    "Vietnam",
+    "Southeast Asia",
+    "RedOps",
+    "CVE-2024-36401"
+  ],
+  "extract_datetime": "2026-11-27T15:00:00.000Z",
+  "impact_scope": {
+    "geographic_scope": "regional",
+    "countries_affected": [
+      "Thailand",
+      "Philippines",
+      "Indonesia"
+    ],
+    "industries_affected": [
+      "Government",
+      "Defense"
+    ],
+    "other_affected": [
+      "Legislative bodies"
+    ]
+  },
+  "pub_date": "2026-11-27",
+  "reading_time_minutes": 5,
+  "createdAt": "2026-11-27T15:00:00.000Z",
+  "updatedAt": "2026-11-27T15:00:00.000Z"
+}
