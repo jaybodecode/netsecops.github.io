@@ -1,6 +1,6 @@
 # Windows Utilities Q-Dir, DesktopOK Compromised to Push Python RAT
 
-**Severity:** high | **Category:** Supply Chain Attack,Malware,Threat Intelligence | **Updated:** 2026-11-29 | **Reading time:** 5 min
+**Severity:** high | **Category:** Supply Chain Attack,Malware,Threat Intelligence | **Updated:** 2026-12-03
 
 The official website for popular freeware Windows utilities Q-Dir and DesktopOK was compromised in a supply chain attack. According to researchers at AhnLab, trojanized installers delivered a Python-based remote access trojan (RAT) that evades detection by running the legitimate application while covertly downloading the payload from a C2 server.
 
@@ -68,13 +68,13 @@ Security teams can hunt for signs of this infection using the following observab
 - **[`M1045 - Code Signing`](https://attack.mitre.org/mitigations/M1045/):** While the legitimate part of the app was signed, organizations can enforce policies that only allow trusted publishers. Verifying file integrity before execution can also help.
 - **[`M1017 - User Training`](https://attack.mitre.org/mitigations/M1017/):** Advise users to be cautious when installing freeware and to download software only from official sources, though in this case the official source itself was compromised.
 
-**Tags:** supply chain attack, malware, python, rat, q-dir, desktopok, asec
+**Tags:** asec, desktopok, malware, python, q-dir, rat, supply chain attack
 
 ## Sources
-- [Hackers Trojanize Official Q-Dir and DesktopOK Installers to Push Python RAT](https://thehackernews.com/2026/11/hackers-trojanize-official-q-dir-and.html) — The Hacker News (2026-11-29)
-- [Legitimate Installers (Q-Dir, DesktopOK) Being Distributed With Malware](https://asec.ahnlab.com/en/96827/) — AhnLab Security Intelligence Center (2026-11-28)
-- [Q-Dir and DesktopOK Windows utilities compromised to push Python RAT](https://www.bleepingcomputer.com/news/security/q-dir-and-desktopok-windows-utilities-compromised-to-push-python-rat/) — BleepingComputer (2026-11-29)
-- [Q-Dir and DesktopOK Compromised in Supply Chain Attack](https://brandefense.io/security-news/q-dir-desktopok-supply-chain-attack/) — Brandefense (2026-11-29)
+- [Hackers Trojanize Official Q-Dir and DesktopOK Installers to Push Python RAT](https://thehackernews.com/2026/11/hackers-trojanize-official-q-dir-and.html) (2026-11-29)
+- [Legitimate Installers (Q-Dir, DesktopOK) Being Distributed With Malware](https://asec.ahnlab.com/en/96827/) (2026-11-28)
+- [Q-Dir and DesktopOK Windows utilities compromised to push Python RAT](https://www.bleepingcomputer.com/news/security/q-dir-and-desktopok-windows-utilities-compromised-to-push-python-rat/) (2026-11-29)
+- [Q-Dir and DesktopOK Compromised in Supply Chain Attack](https://brandefense.io/security-news/q-dir-desktopok-supply-chain-attack/) (2026-11-29)
 
 ---
 Source: https://cyber.netsecops.io/articles/q-dir-desktopok-utilities-compromised-in-supply-chain-attack/
