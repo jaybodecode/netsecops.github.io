@@ -1,0 +1,104 @@
+title: Unusual Outbound Traffic from Critical Database Servers
+id: 2b9a1c3d-f4e5-4b6c-8d7e-9f0a1b2c3d4e
+status: experimental
+description: |
+  Detects outbound network connections from critical database servers to external IP addresses. These servers should typically have highly restricted egress traffic.
+  This rule is based on hunting hints from the KDB cyberattack report.
+references:
+  - https://beinsure.com/news/korea-development-bank-hacked-pension-customer-data-potentially-exposed/
+author: cyber.netsecops.io
+date: 2026-12-04
+tags:
+  - attack.t1041
+level: medium
+logsource:
+  category: network_connection
+  product: windows
+detection:
+  selection:
+    SourceIp:
+      - '10.1.1.10' # Placeholder for Pension DB Server 1
+      - '10.1.1.11' # Placeholder for Pension DB Server 2
+      - '10.2.2.20' # Placeholder for Banking DB Server
+    Initiated: true
+  filter_rfc1918:
+    DestinationIp|cidr:
+      - '10.0.0.0/8'
+      - '172.16.0.0/12'
+      - '192.168.0.0/16'
+  filter_local:
+    DestinationIp: '127.0.0.1'
+  condition: selection and not filter_rfc1918 and not filter_local
+---
+title: Potential SQL Injection or Path Traversal Web Attack
+id: b33e4e5a-f03a-4a4a-938f-9ce7d6673003
+status: experimental
+description: |
+  Detects common SQL injection and path traversal patterns in URL requests, which are common vectors for exploiting public-facing web applications.
+  This rule is based on hunting hints from the KDB cyberattack report.
+references:
+  - https://beinsure.com/news/korea-development-bank-hacked-pension-customer-data-potentially-exposed/
+author: cyber.netsecops.io
+date: 2026-12-04
+tags:
+  - attack.t1190
+level: high
+logsource:
+  category: proxy
+detection:
+  selection:
+    c-uri|contains:
+      - ' or 1=1'
+      - ' union select'
+      - ' and 1=2'
+      - '../'
+      - '..\'
+      - 'etc/passwd'
+  condition: selection
+---
+title: Anomalous Database Read Activity on Sensitive Tables
+id: 92455d6d-f314-419f-94be-5bcb3946a9c8
+status: experimental
+description: |
+  Detects an unusually high number of read operations on database tables containing sensitive PII or financial data, which could indicate data collection prior to exfiltration.
+  This is a conceptual rule and requires a log source that audits database queries.
+references:
+  - https://beinsure.com/news/korea-development-bank-hacked-pension-customer-data-potentially-exposed/
+author: cyber.netsecops.io
+date: 2026-12-04
+tags:
+  - attack.t1213
+level: medium
+logsource:
+  category: database
+detection:
+  selection:
+    query|contains|all:
+      - 'SELECT'
+      - 'FROM'
+    query|contains:
+      - 'pension_records'
+      - 'customer_credit_info'
+      - 'user_pii'
+  condition: selection
+---
+title: Spike in Failed Logon Attempts on Critical Servers
+id: ba7fcb98-3439-453e-9a3d-379dfa0c7c7c
+status: experimental
+description: |
+  Detects failed logon attempts (Windows Event ID 4625). A spike in these events against critical servers (e.g., pension systems) could indicate a brute-force or password spraying attack.
+  This rule detects the event; correlation and thresholding should be handled by the SIEM.
+references:
+  - https://beinsure.com/news/korea-development-bank-hacked-pension-customer-data-potentially-exposed/
+author: cyber.netsecops.io
+date: 2026-12-04
+tags:
+  - attack.t1110
+level: medium
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 4625
+  condition: selection

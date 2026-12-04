@@ -1,0 +1,222 @@
+{
+  "id": "c67039e1-20e7-439d-b9f6-46ad0954f760",
+  "slug": "risk-of-consumer-to-corporate-re-sent-emails",
+  "headline": "Employee Email Rules Let Phishing Bypass Corporate Security Gateways",
+  "title": "Risk of Re-Sent Emails Bypassing Corporate Security",
+  "summary": "Unit 42 research reveals a significant security blind spot where employees' automated email re-sending rules from personal to corporate accounts allow phishing campaigns to bypass Secure Email Gateways (SEGs). A study of 37 organizations found that 90% of malicious emails routed this way evaded detection. Unlike forwarding, re-sending preserves original email headers, tricking security filters that rely on sender authentication. This creates an unmonitored entry point for threats directly into the corporate environment.",
+  "full_report": "## Executive Summary\n\nA new threat vector has been identified by **[Palo Alto Networks](https://www.paloaltonetworks.com/)**' **[Unit 42](https://unit42.paloaltonetworks.com/)** research team, exposing how employee-configured email rules can inadvertently create a significant backdoor for phishing attacks. When employees set up automated \"re-sending\" or \"redirecting\" rules on personal email accounts (e.g., Gmail, Yahoo) to their corporate inboxes, they create a channel that bypasses most corporate Secure Email Gateways (SEGs). Research across 37 organizations revealed that a staggering 90% of phishing emails sent through this vector successfully reached their targets' corporate mailboxes.\n\nThis technique abuses the `Resent-*` email header fields, which preserve the original sender's authentication data, making the email appear legitimate to many security filters. The threat is not theoretical; it is actively being used to deliver phishing lures into otherwise secured networks. This poses a direct risk of credential theft, malware deployment, and subsequent data breaches. The risk is magnified by the rise of internal AI tools, which could automatically process and act upon malicious content from these seemingly legitimate emails.\n\n## Threat Overview\n\nThe core of this threat lies in the distinction between traditional email \"forwarding\" and \"re-sending\" (often labeled as \"redirecting\" in email clients like **[Microsoft](https://www.microsoft.com/)** **[Outlook](https://www.microsoft.com/en-us/microsoft-365/exchange/)**). While employees may use this feature for convenience to consolidate inboxes, they are unknowingly creating a high-risk entry point.\n\n- **Standard Forwarding:** Creates a new email, wrapping the original message. The sender is the employee's personal account, and it is clearly marked as a forwarded message. SEGs can properly attribute the source.\n- **Re-sending/Redirecting:** This mechanism, governed by RFC 5322, does not create a new message. Instead, it prepends `Resent-*` headers (`Resent-From`, `Resent-To`, `Resent-Date`) and passes the original email along. The original `From`, `To`, and `Subject` headers, along with their cryptographic signatures (e.g., SPF, DKIM), remain intact.\n\nBecause the re-sent email retains the original sender's authentication and appears to come from a trusted source (the employee's personal mail provider), it often satisfies the reputation and authentication checks of corporate SEGs. This allows consumer-targeted phishing campaigns to slip past enterprise defenses, arriving in a corporate inbox without any visual cues that it was forwarded. The recipient may believe the email was sent directly to their work address, and any reply will go directly to the original attacker, not the employee who redirected it.\n\n## Technical Analysis\n\nThe bypass mechanism is rooted in how SEGs evaluate incoming mail. Many filters heavily weigh sender reputation and authentication signals like SPF, DKIM, and DMARC. The re-sending process is designed to preserve these signals.\n\nWhen a personal mail server (e.g., `gmail.com`) re-sends an email to a corporate server (e.g., `corp.com`), the following occurs:\n1.  An attacker sends a phishing email to `employee@gmail.com`.\n2.  The employee has a rule to redirect all mail to `employee@corp.com`.\n3.  The `gmail.com` server adds `Resent-*` headers to the original email and sends it to the `corp.com` mail server.\n4.  The `corp.com` SEG inspects the email. It sees the original sender's headers are intact and may have valid SPF/DKIM records. The relaying server (`gmail.com`) is also highly reputable.\n5.  The SEG, assessing these signals as legitimate, allows the email to pass through to the user's inbox.\n\nThe key artifacts for detection are the `Resent-*` headers, which are not typically present in direct person-to-person corporate email and serve as a clear indicator of this activity.\n\n### MITRE ATT&CK Mapping\nThis attack technique involves several tactics:\n- **[[T1566] Phishing](https://attack.mitre.org/techniques/T1566/):** This is the initial access vector used to deliver the malicious email to the employee's personal account.\n- **[[T1566.002] Spearphishing Link](https://attack.mitre.org/techniques/T1566/002/):** A common payload within the phishing email, designed to steal credentials or deliver malware.\n- **[[T1562] Impair Defenses](https://attack.mitre.org/techniques/T1562/):** The core of the technique is a form of defense evasion, as it leverages a legitimate email feature to bypass security controls like SEGs.\n- **[[T1078] Valid Accounts](https://attack.mitre.org/techniques/T1078/):** The threat actor abuses a legitimate, user-configured rule on the employee's personal account to facilitate entry into the corporate network.\n\n## Impact Assessment\n\nThe business impact of this threat vector is significant. A successful phishing attack initiated through this channel can lead to:\n\n- **Credential Compromise:** Attackers can steal corporate usernames and passwords, leading to unauthorized access to sensitive systems and data.\n- **Malware and Ransomware Infection:** Malicious attachments or links can deploy malware, including ransomware, that can spread across the corporate network.\n- **Data Breaches:** Compromised accounts can be used to exfiltrate sensitive corporate data, intellectual property, and customer information.\n- **Financial Fraud:** Business Email Compromise (BEC) attacks can be facilitated once an attacker gains a foothold.\n- **Compromise of AI Systems:** A novel risk highlighted by Unit 42 is that malicious content ingested via this vector could be indexed and acted upon by internal AI-driven workflows and assistants, potentially automating malicious actions without human intervention.\n\nBecause the entry point is a user's personal account configuration, it is outside the direct control of corporate IT and security teams, making it a challenging blind spot to manage without specific detection and policy measures.\n\n## IOCs — Directly from Articles\n\nNo specific Indicators of Compromise (IOCs) such as IP addresses, domains, or file hashes were provided in the source article, as it describes a technique rather than a specific campaign.\n\n## Cyber Observables — Hunting Hints\n\nSecurity teams can proactively hunt for this activity by searching for the presence of specific email headers in their mail logs. The following patterns could indicate related activity:\n\n| Type | Value | Description |\n|---|---|---|\n| String Pattern | `Resent-From:` | Header field indicating the email was redirected by a user. Its presence is anomalous in direct corporate email. |\n| String Pattern | `Resent-To:` | Header field indicating the final recipient of a redirected email. |\n| String Pattern | `Resent-Date:` | Header field providing the timestamp of the redirection. |\n| Log Source | Email Headers | The raw headers of an email are the definitive source for identifying this redirection mechanism. |\n\n## Detection & Response\n\nDetecting this threat requires shifting focus from sender reputation alone to include analysis of email metadata and headers. \n\n### Detection Strategies\n1.  **SIEM/Log Analysis:** Create detection rules in your SIEM to alert on any inbound emails containing `Resent-From`, `Resent-To`, or `Resent-Date` headers. This is a high-fidelity indicator that an email was not sent directly to the corporate recipient.\n\n    ```yaml\n    title: Inbound Email with Resent-* Headers Detected\n    description: 'Detects inbound emails containing Resent-* headers, which indicates the message was redirected from another account and may have bypassed some security checks.'\n    logsource:\n      product: email_gateway\n      service: smtp\n    detection:\n      keywords:\n        - 'Resent-From:'\n        - 'Resent-To:'\n        - 'Resent-Date:'\n      condition: keywords\n    level: medium\n    ```\n\n2.  **Mail Flow Rule Configuration:** Configure your mail server (e.g., Microsoft Exchange, Google Workspace) with transport rules to identify and action these emails. Options include:\n    - Quarantining the message for manual review.\n    - Prepending a warning banner to the email body (e.g., \"CAUTION: This email was redirected from a personal account and may not be safe.\").\n    - Increasing the spam confidence level (SCL) score.\n\n### Response Actions\n- Upon detection, investigate the original sender and the nature of the email.\n- If malicious, block the original sender's domain/IP and remove the phishing email from all user inboxes.\n- Notify the employee whose rule was abused and advise them to disable the redirecting feature in favor of safer alternatives or manual checks.\n\nRelevant **D3FEND** techniques for detection include `Protocol Metadata Anomaly Detection` and `Network Traffic Analysis`.\n\n## Mitigation\n\nMitigation requires a combination of policy, user education, and technical controls.\n\n### Strategic Recommendations\n- **[[M1017] User Training](https://attack.mitre.org/mitigations/M1017/):** Educate employees on the significant security difference between \"forwarding\" and \"redirecting\" emails. Discourage the use of automated redirection from personal accounts to work accounts.\n- **Corporate Policy:** Establish a clear Acceptable Use Policy (AUP) that prohibits the automatic redirection of external, non-corporate email accounts to company-managed inboxes.\n\n### Tactical Recommendations\n1.  **[[M1037] Filter Network Traffic](https://attack.mitre.org/mitigations/M1037/):** Implement the mail flow rules described in the Detection & Response section to technically filter, block, or flag emails containing `Resent-*` headers. This is the most effective technical control.\n2.  **[[M1047] Audit](https://attack.mitre.org/mitigations/M1047/):** Regularly audit mail logs for the presence of `Resent-*` headers to identify employees using this feature and assess the scope of the risk within the organization.\n3.  **Defense-in-Depth:** Do not rely solely on email gateway security. Ensure robust endpoint protection (EDR), web filtering, and user authentication controls ([MFA](https://www.nist.gov/itl/glossary/multi-factor-authentication)) are in place to contain the impact if a phishing email does get through.\n\nRelevant **D3FEND** countermeasures include `Inbound Traffic Filtering` and hardening application configurations.",
+  "twitter_post": "Unit 42 research: Employee rules auto-redirecting personal email to work inboxes allow 90% of phishing attempts to bypass corporate SEGs. This unmonitored vector uses 'Resent-*' headers to evade filters. #Phishing #EmailSecurity #ThreatIntel",
+  "meta_description": "Unit 42 research reveals how automated email re-sending rules from personal to corporate accounts create a significant security gap, allowing phishing to bypass SEGs.",
+  "category": [
+    "Phishing",
+    "Threat Intelligence",
+    "Security Operations"
+  ],
+  "severity": "medium",
+  "entities": [
+    {
+      "name": "Palo Alto Networks",
+      "type": "vendor",
+      "url": "https://www.paloaltonetworks.com/"
+    },
+    {
+      "name": "Unit 42",
+      "type": "security_organization",
+      "url": "https://unit42.paloaltonetworks.com/"
+    },
+    {
+      "name": "Microsoft",
+      "type": "vendor",
+      "url": "https://www.microsoft.com/"
+    },
+    {
+      "name": "Outlook",
+      "type": "product",
+      "url": "https://www.microsoft.com/en-us/microsoft-365/exchange/"
+    }
+  ],
+  "cves": [],
+  "sources": [
+    {
+      "url": "https://unit42.paloaltonetworks.com/resent-email-phishing-bypass/",
+      "title": "The Risk of Consumer-to-Corporate Re-Sent Emails",
+      "friendly_name": "Unit 42",
+      "website": "unit42.paloaltonetworks.com",
+      "date": "2026-12-03"
+    }
+  ],
+  "events": [],
+  "mitre_techniques": [
+    {
+      "id": "T1566",
+      "name": "Phishing",
+      "tactic": "Initial Access"
+    },
+    {
+      "id": "T1566.002",
+      "name": "Spearphishing Link",
+      "tactic": "Initial Access"
+    },
+    {
+      "id": "T1562",
+      "name": "Impair Defenses",
+      "tactic": "Defense Evasion"
+    },
+    {
+      "id": "T1078",
+      "name": "Valid Accounts",
+      "tactic": "Defense Evasion"
+    }
+  ],
+  "mitre_mitigations": [
+    {
+      "id": "M1037",
+      "name": "Filter Network Traffic",
+      "d3fend_techniques": [
+        {
+          "id": "D3-NI",
+          "name": "Network Isolation",
+          "url": "https://d3fend.mitre.org/technique/d3f:NetworkIsolation"
+        }
+      ],
+      "description": "Implement mail flow rules on email gateways or servers to detect, quarantine, or flag emails containing 'Resent-*' headers.",
+      "domain": "enterprise"
+    },
+    {
+      "id": "M1017",
+      "name": "User Training",
+      "d3fend_techniques": [],
+      "description": "Educate users about the specific risks of using 'redirect' or 're-send' rules from personal accounts and guide them toward safer practices.",
+      "domain": "enterprise"
+    },
+    {
+      "id": "M1047",
+      "name": "Audit",
+      "d3fend_techniques": [
+        {
+          "id": "D3-DAM",
+          "name": "Domain Account Monitoring",
+          "url": "https://d3fend.mitre.org/technique/d3f:DomainAccountMonitoring"
+        },
+        {
+          "id": "D3-LAM",
+          "name": "Local Account Monitoring",
+          "url": "https://d3fend.mitre.org/technique/d3f:LocalAccountMonitoring"
+        },
+        {
+          "id": "D3-SFA",
+          "name": "System File Analysis",
+          "url": "https://d3fend.mitre.org/technique/d3f:SystemFileAnalysis"
+        }
+      ],
+      "description": "Proactively and regularly search email logs for the presence of 'Resent-*' headers to identify policy violations and assess organizational risk.",
+      "domain": "enterprise"
+    },
+    {
+      "id": "M1021",
+      "name": "Restrict Web-Based Content",
+      "d3fend_techniques": [
+        {
+          "id": "D3-ITF",
+          "name": "Inbound Traffic Filtering",
+          "url": "https://d3fend.mitre.org/technique/d3f:InboundTrafficFiltering"
+        },
+        {
+          "id": "D3-UA",
+          "name": "URL Analysis",
+          "url": "https://d3fend.mitre.org/technique/d3f:URLAnalysis"
+        }
+      ],
+      "description": "Apply general phishing defenses such as URL filtering and analysis to mitigate the payload, even if the delivery mechanism bypasses initial checks.",
+      "domain": "enterprise"
+    }
+  ],
+  "d3fend_countermeasures": [
+    {
+      "technique_id": "D3-ITF",
+      "technique_name": "Inbound Traffic Filtering",
+      "url": "https://d3fend.mitre.org/technique/d3f:InboundTrafficFiltering",
+      "recommendation": "The most direct technical countermeasure is to configure mail transport rules on your Secure Email Gateway (SEG) or mail server (e.g., Microsoft 365, Google Workspace) to specifically detect and action emails containing `Resent-*` headers. Create a rule that triggers if an email header contains the strings `Resent-From:`, `Resent-To:`, or `Resent-Date:`. The recommended action is to quarantine these messages for administrator review, as they represent a policy violation and a high-risk delivery channel. Alternatively, for a less disruptive approach, the rule could prepend a highly visible warning banner to the email body, explicitly stating that the message was redirected from an external account and should be treated with extreme caution. This provides context to the end-user and disrupts the attacker's goal of making the email appear as if it came directly to the corporate inbox. This rule should be prioritized to run early in the mail flow process.",
+      "mitre_mitigation_id": "M1037"
+    },
+    {
+      "technique_id": "D3-PMAD",
+      "technique_name": "Protocol Metadata Anomaly Detection",
+      "url": "https://d3fend.mitre.org/technique/d3f:ProtocolMetadataAnomalyDetection",
+      "recommendation": "Leverage your SIEM or a dedicated email security analysis tool to perform anomaly detection on email protocol metadata. The presence of `Resent-*` headers is a significant anomaly for mail delivered to a corporate domain from an external source. Ingest raw email logs, including full headers, into your SIEM. Establish a baseline of normal inbound email traffic, which should not contain these headers. Create a high-priority alert that triggers whenever an inbound email matches the pattern of containing `Resent-*` headers. This alert should be investigated by the security operations team to confirm if it's a legitimate (though risky) user configuration or part of a targeted attack. Correlating these alerts with other threat intelligence, such as the original sender's reputation or known phishing campaign indicators, can help prioritize response efforts. This detection-focused approach provides visibility into a blind spot that preventative filters might miss.",
+      "mitre_mitigation_id": "M1047"
+    },
+    {
+      "technique_id": "D3-ACH",
+      "technique_name": "Application Configuration Hardening",
+      "url": "https://d3fend.mitre.org/technique/d3f:ApplicationConfigurationHardening",
+      "recommendation": "While you cannot directly control a user's personal email settings, you can enforce corporate policies through a combination of administrative controls and user training. Develop and communicate a clear Acceptable Use Policy (AUP) that explicitly forbids the automatic redirection of external, non-corporate email to a corporate account, explaining the security risks involved. For corporate-managed devices, consider using configuration profiles or group policies to restrict users from easily adding personal accounts to their work applications. More importantly, user awareness training should be updated to include a specific module on this threat. The training should visually demonstrate the difference between 'Forwarding' and 'Redirecting' in popular email clients and instruct users on the corporate-approved methods for handling personal communications, reinforcing the principle of separating personal and work digital environments.",
+      "mitre_mitigation_id": "M1054"
+    }
+  ],
+  "iocs": [],
+  "cyber_observables": [
+    {
+      "type": "string_pattern",
+      "value": "Resent-From:",
+      "description": "Header indicating an email was redirected by a user. Its presence is anomalous in direct-to-corporate email and is a primary indicator of this bypass technique.",
+      "context": "Email server logs, SIEM, email header analysis",
+      "confidence": "high"
+    },
+    {
+      "type": "string_pattern",
+      "value": "Resent-To:",
+      "description": "Header indicating the final corporate recipient of a redirected email, used in conjunction with Resent-From.",
+      "context": "Email server logs, SIEM, email header analysis",
+      "confidence": "high"
+    },
+    {
+      "type": "string_pattern",
+      "value": "Resent-Date:",
+      "description": "Header indicating the timestamp of when the email redirection occurred.",
+      "context": "Email server logs, SIEM, email header analysis",
+      "confidence": "high"
+    },
+    {
+      "type": "log_source",
+      "value": "Email Headers",
+      "description": "Raw email headers are the primary data source for identifying the Resent-* fields necessary for detection.",
+      "context": "Email security appliances, mail servers (Exchange, Google Workspace), and SIEMs with email log integration.",
+      "confidence": "high"
+    }
+  ],
+  "tags": [
+    "Phishing",
+    "Email Security",
+    "Secure Email Gateway",
+    "Defense Evasion",
+    "Email Headers",
+    "RFC 5322",
+    "Threat Research"
+  ],
+  "extract_datetime": "2026-12-04T15:00:00.000Z",
+  "article_type": "Analysis",
+  "impact_scope": {
+    "geographic_scope": "global",
+    "industries_affected": [],
+    "other_affected": [
+      "Organizations where employees redirect personal email to corporate inboxes"
+    ]
+  },
+  "keywords": [
+    "email security",
+    "phishing bypass",
+    "secure email gateway",
+    "resent-from",
+    "email redirection",
+    "unit 42",
+    "threat research",
+    "defense evasion",
+    "corporate security",
+    "RFC 5322"
+  ],
+  "pub_date": "2026-12-04",
+  "reading_time_minutes": 10,
+  "createdAt": "2026-12-04T15:00:00.000Z",
+  "updatedAt": "2026-12-04T15:00:00.000Z"
+}

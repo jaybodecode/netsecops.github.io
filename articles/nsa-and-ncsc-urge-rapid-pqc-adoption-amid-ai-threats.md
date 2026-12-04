@@ -1,6 +1,6 @@
 # NSA and NCSC Urge Rapid PQC Adoption Amid AI-Driven Cryptography Threats
 
-**Severity:** informational | **Category:** Policy and Compliance,Threat Intelligence | **Updated:** 2026-12-03 | **Reading time:** 5 min
+**Severity:** informational | **Category:** Policy and Compliance,Threat Intelligence | **Updated:** 2026-12-04
 
 The U.S. National Security Agency (NSA) and the U.K.'s National Cyber Security Centre (NCSC) issued coordinated warnings on December 3, 2026, urging government and critical infrastructure to accelerate the transition to post-quantum cryptography (PQC). The heightened urgency is driven by the long-standing 'harvest now, decrypt later' threat and, more immediately, by undisclosed discoveries from AI firms suggesting that current encryption standards could be weakened by AI sooner than expected. The NCSC has set a 2031 deadline for high-priority PQC migration.
 
@@ -45,11 +45,11 @@ Organizations should treat these advisories as a formal starting gun for their P
 
 > Experts emphasize that organizations should not panic, but they must act. The unified message from the world's leading cybersecurity agencies indicates that the timeline for action has been moved up, and ignoring the warning is no longer a viable option.
 
-**Tags:** PQC, Post-Quantum Cryptography, NSA, NCSC, Cryptography, AI, Harvest Now Decrypt Later
+**Tags:** AI, Cryptography, Harvest Now Decrypt Later, NCSC, NSA, PQC, Post-Quantum Cryptography
 
 ## Sources
-- [NSA urges federal government to accelerate adoption of post-quantum cryptography](https://siliconangle.com/2026/12/02/nsa-urges-faster-post-quantum-cryptography-rollouts-amid-ai-advances/) — SiliconANGLE
-- [Don't panic but do act, experts say after AI encryption alert](https://www.tbsnews.net/tech/dont-panic-cryptography-experts-urge-action-not-alarm-over-ai-warnings-1622536) — TBS News
+- [NSA urges federal government to accelerate adoption of post-quantum cryptography](https://siliconangle.com/2026/12/02/nsa-urges-faster-post-quantum-cryptography-rollouts-amid-ai-advances/)
+- [Don't panic but do act, experts say after AI encryption alert](https://www.tbsnews.net/tech/dont-panic-cryptography-experts-urge-action-not-alarm-over-ai-warnings-1622536)
 
 ---
 Source: https://cyber.netsecops.io/articles/nsa-and-ncsc-urge-rapid-pqc-adoption-amid-ai-threats/
