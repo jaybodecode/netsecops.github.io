@@ -1,0 +1,64 @@
+title: Anomalous Large Data Egress from Internal Server
+id: 2b1a9c8d-f3e4-4b5a-8c7d-6e5f4d3c2b1a
+status: experimental
+description: |
+  Detects an unusually large amount of data being transferred in a single network connection from an internal source, which could indicate data exfiltration from a compromised database or file server.
+  This rule is based on hunting hints from the Woolworths data breach report.
+references:
+  - https://www.theguardian.com/business/2026/dec/04/personal-details-of-up-to-14m-australians-compromised-in-cyber-criminal-hack-on-woolworths
+author: cyber.netsecops.io
+date: 2026-12-05
+tags:
+  - attack.t1041
+  - attack.exfiltration
+logsource:
+  category: network_connection
+  product: windows
+detection:
+  selection:
+    Initiated: true
+    SentBytes|gt: 100000000 # 100 MB
+  filter_legit_backup:
+    DestinationPort:
+      - 445
+      - 2049
+    # Add known backup server IPs or services here
+  condition: selection and not filter_legit_backup
+falsepositives:
+  - Legitimate large file transfers to cloud services or partners.
+  - Scheduled large data backups.
+level: medium
+---
+title: Database Dump Command Execution
+id: 3c2b8d7e-a6f5-4c9b-9d8e-7f6e5d4c3b2a
+status: experimental
+description: |
+  Detects the execution of common database command-line tools with arguments associated with dumping or exporting data. This could indicate an attempt to exfiltrate a database.
+  This rule is based on hunting hints from the Woolworths data breach report.
+references:
+  - https://www.theguardian.com/business/2026/dec/04/personal-details-of-up-to-14m-australians-compromised-in-cyber-criminal-hack-on-woolworths
+author: cyber.netsecops.io
+date: 2026-12-05
+tags:
+  - attack.t1213
+  - attack.collection
+logsource:
+  category: process_creation
+  product: windows
+detection:
+  selection_img:
+    Image|endswith:
+      - '\sqlcmd.exe'
+      - '\bcp.exe'
+      - '\mysqldump.exe'
+      - '\pg_dump.exe'
+  selection_cli:
+    CommandLine|contains:
+      - 'queryout'
+      - 'SELECT *'
+      - 'dump'
+      - 'backup'
+  condition: all of selection_*
+falsepositives:
+  - Legitimate database administration and backup activities.
+level: medium
