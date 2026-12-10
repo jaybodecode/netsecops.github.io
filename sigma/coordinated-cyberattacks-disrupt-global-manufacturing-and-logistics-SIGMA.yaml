@@ -1,0 +1,54 @@
+title: Anomalous IT to OT Network Traffic
+id: 2b8a1c3d-e4f5-4a9b-8cde-f1234567890a
+status: experimental
+description: Detects potentially unauthorized traffic from IT network segments to OT segments on common ICS ports, which could indicate an attacker pivoting to the production environment.
+references:
+  - https://cybermagazine.com/news/from-toyota-to-rakuten-how-hacks-are-disrupting-global-ops
+author: cyber.netsecops.io
+date: 2026-12-08
+tags:
+  - attack.t0886
+  - attack.lateral_movement
+level: medium
+logsource:
+  category: firewall
+detection:
+  selection:
+    src_ip|cidr:
+      - '10.0.0.0/8'
+      - '172.16.0.0/12'
+      - '192.168.0.0/16'
+    dst_port:
+      - 502      # Modbus
+      - 20000    # DNP3
+      - 44818    # EtherNet/IP
+      - 102      # S7
+  filter_known_mgmt:
+    src_ip:
+      - '10.100.1.1' # Placeholder for known IT/OT management jump boxes
+  condition: selection and not filter_known_mgmt
+---
+title: Anomalous Data Export from ERP or MES Systems
+id: 4cc97093-3100-488a-aa00-8f3b3ef6ff77
+status: experimental
+description: Detects anomalous activity within critical business systems like ERP or MES, such as a user account exporting an unusually large amount of data, which could indicate data staging or exfiltration.
+references:
+  - https://cybermagazine.com/news/from-toyota-to-rakuten-how-hacks-are-disrupting-global-ops
+author: cyber.netsecops.io
+date: 2026-12-08
+tags:
+  - attack.t1537
+  - attack.exfiltration
+level: medium
+logsource:
+  category: application
+  product: erp
+detection:
+  selection:
+    event_id: 'Export.Success'
+    data_volume_mb|gt: 100 # Example threshold for large export
+  filter_service_accounts:
+    user:
+      - 'svc_backup'
+      - 'erp_admin_batch'
+  condition: selection and not filter_service_accounts

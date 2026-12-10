@@ -1,0 +1,68 @@
+title: Patchwork Encoded PowerShell Execution
+id: 2f8b1c9a-3d7e-4b0f-9c1a-5d6e7f8a9b0c
+status: experimental
+description: Detects the use of encoded PowerShell commands, a technique frequently used by the Patchwork group.
+references:
+  - https://www.group-ib.com/blog/patchwork-exposed/
+author: cyber.netsecops.io
+date: 2026-12-06
+tags:
+  - attack.t1059.001
+  - attack.execution
+level: high
+logsource:
+  category: process_creation
+  product: windows
+detection:
+  selection:
+    Image|endswith: '\powershell.exe'
+    CommandLine|contains:
+      - ' -enc '
+      - ' -e '
+  condition: selection
+---
+title: Patchwork Persistence via Scheduled Task
+id: 8c9d0e1f-2a3b-4c5d-8e9f-0a1b2c3d4e5f
+status: experimental
+description: Detects the creation of scheduled tasks with names similar to those used by the Patchwork group for persistence.
+references:
+  - https://www.group-ib.com/blog/patchwork-exposed/
+author: cyber.netsecops.io
+date: 2026-12-06
+tags:
+  - attack.t1053.005
+  - attack.persistence
+level: medium
+logsource:
+  category: process_creation
+  product: windows
+detection:
+  selection_process:
+    Image|endswith: '\schtasks.exe'
+    CommandLine|contains:
+      - ' /create '
+  selection_name:
+    CommandLine|contains:
+      - 'Firefox Default Browser Agent'
+  condition: all of selection_*
+---
+title: Patchwork Persistence via Registry Run Key
+id: 4a5b6c7d-8e9f-4a1b-8c3d-4e5f6a7b8c9d
+status: experimental
+description: Detects the creation of new values in the HKCU Run key, a common persistence technique used by Patchwork.
+references:
+  - https://www.group-ib.com/blog/patchwork-exposed/
+author: cyber.netsecops.io
+date: 2026-12-06
+tags:
+  - attack.t1547.001
+  - attack.persistence
+level: medium
+logsource:
+  category: registry_event
+  product: windows
+detection:
+  selection:
+    EventType: 'SetValue'
+    TargetObject|contains: '\Software\Microsoft\Windows\CurrentVersion\Run'
+  condition: selection

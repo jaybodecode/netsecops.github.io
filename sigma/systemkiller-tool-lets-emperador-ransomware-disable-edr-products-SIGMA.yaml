@@ -1,0 +1,63 @@
+title: Suspicious Service Creation for KSLDriver
+id: 8c7b6a5d-4e3f-4a9b-8d6c-1e2f3a4b5c6e
+status: experimental
+description: Detects the creation of a new service (Event ID 7045) related to the vulnerable KSLDriver.sys, a potential indicator of a BYOVD attack.
+references:
+  - https://aviatrix.ai/threat-research-center/emperador-ransomware-systemkiller-byovd-disable-security-2026/
+author: cyber.netsecops.io
+date: 2026-12-10
+tags:
+  - attack.t1543.003
+level: medium
+logsource:
+  product: windows
+  service: system
+detection:
+  selection:
+    EventID: 7045
+    ServiceFileName|contains: 'KSLDriver.sys'
+  condition: selection
+---
+title: Forceful Termination of Security Products via Taskkill
+id: c2253bc4-a41b-41f7-8bbf-e2fef8a71822
+status: experimental
+description: Detects the use of taskkill.exe to forcefully terminate common security products, a technique used to impair defenses.
+references:
+  - https://aviatrix.ai/threat-research-center/emperador-ransomware-systemkiller-byovd-disable-security-2026/
+author: cyber.netsecops.io
+date: 2026-12-10
+tags:
+  - attack.t1562.001
+level: high
+logsource:
+  category: process_creation
+  product: windows
+detection:
+  selection_base:
+    Image|endswith: '\taskkill.exe'
+    CommandLine|contains: '/f'
+  selection_targets:
+    CommandLine|contains:
+      - 'MsMpEng.exe'
+      - 'SentinelAgent.exe'
+      - 'csfalconservice.exe'
+  condition: all of selection_*
+---
+title: SystemKiller Vulnerable Driver KSLDriver.sys
+id: 2b1a9c8d-f3e4-4d5a-8b6c-1e2f3a4b5c6d
+status: experimental
+description: Detects the presence of the KSLDriver.sys file, which is known to be abused by the SystemKiller tool in BYOVD attacks.
+references:
+  - https://aviatrix.ai/threat-research-center/emperador-ransomware-systemkiller-byovd-disable-security-2026/
+author: cyber.netsecops.io
+date: 2026-12-10
+tags:
+  - attack.t1068
+level: high
+logsource:
+  category: file_event
+  product: windows
+detection:
+  selection:
+    TargetFilename|endswith: '\KSLDriver.sys'
+  condition: selection

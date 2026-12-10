@@ -1,0 +1,78 @@
+title: PingIDM Anomalous Permission Change
+id: 2b1a9c8d-e3f4-4a1b-9c8d-7e6f5a4b3c2d
+status: experimental
+description: Detects anomalous permission changes, user creations, or access grants in PingIDM audit logs, which could indicate exploitation of CVE-2026-80325 or CVE-2026-80326.
+references:
+  - https://www.cisa.gov/news-events/alerts/2026/12/04/cisa-adds-three-known-exploited-vulnerabilities-catalog
+author: cyber.netsecops.io
+date: 2026-12-05
+tags:
+  - attack.t1068
+level: high
+logsource:
+  category: application
+  product: pingidm
+detection:
+  selection_keywords:
+    keywords:
+      - 'permission changed'
+      - 'access granted'
+      - 'user created'
+  selection_context:
+    source_address|ne: '127.0.0.1'
+  condition: all of selection_*
+falsepositives:
+  - Legitimate administrative activity. Correlation with unusual source IPs or time of day is recommended.
+---
+title: Azure API Management Anomalous Policy Change
+id: 1bccd9f0-c29f-4491-a3c0-187c4db7cc3e
+status: experimental
+description: Detects anomalous policy changes or new user subscriptions in Azure API Management, which could indicate exploitation of CVE-2026-139934.
+references:
+  - https://www.cisa.gov/news-events/alerts/2026/12/04/cisa-adds-three-known-exploited-vulnerabilities-catalog
+author: cyber.netsecops.io
+date: 2026-12-05
+tags:
+  - attack.t1068
+level: high
+logsource:
+  product: azure
+  service: auditlogs
+detection:
+  selection:
+    OperationName|contains:
+      - 'Microsoft.ApiManagement/service/policies/write'
+      - 'Microsoft.ApiManagement/service/subscriptions/write'
+      - 'Microsoft.ApiManagement/service/apis/policies/write'
+  filter_legit_user:
+    Actor:
+      - 'admin_user@example.com'
+  condition: selection and not filter_legit_user
+falsepositives:
+  - Legitimate administrative changes to API Management policies or subscriptions.
+---
+title: Azure API Management Policy Update via CLI
+id: 1a2b3c4d-5e6f-4a9b-8c7d-6e5f4d3c2b1a
+status: experimental
+description: Detects the use of the Azure CLI to update an API Management policy, which could be related to exploitation of CVE-2026-139934.
+references:
+  - https://www.cisa.gov/news-events/alerts/2026/12/04/cisa-adds-three-known-exploited-vulnerabilities-catalog
+author: cyber.netsecops.io
+date: 2026-12-05
+tags:
+  - attack.t1068
+level: medium
+logsource:
+  category: process_creation
+  product: windows
+detection:
+  selection:
+    Image|endswith: '\az.cmd'
+    CommandLine|contains|all:
+      - 'apim'
+      - 'api'
+      - 'policy'
+      - 'update'
+  condition: selection
+falsepositives:
+  - Legitimate administrative use of the Azure CLI.

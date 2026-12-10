@@ -1,0 +1,47 @@
+title: PPL Service LaunchProtected Key Modification
+id: 9c5b1a3d-8e4f-4b1a-9c8d-1234567890ab
+status: experimental
+description: Detects modification of the 'LaunchProtected' registry value for a Windows service to '2', which configures it to run as a Protected Process Light (PPL). This is a key step in the PPLhost bypass technique.
+references:
+  - https://unit42.paloaltonetworks.com/bypassing-windows-ppl-pplhost/
+author: cyber.netsecops.io
+date: 2026-12-02
+tags:
+  - attack.t1543.003
+  - attack.t1112
+level: medium
+logsource:
+  category: registry_event
+  product: windows
+detection:
+  selection:
+    TargetObject|contains: '\SYSTEM\CurrentControlSet\Services\'
+    TargetObject|endswith: '\LaunchProtected'
+    Details: '2'
+  condition: selection
+---
+title: ServiceDll Parameter Modification for PPL Bypass
+id: 8d4a2b1c-7f3e-4c9a-8b7d-fedcba987654
+status: experimental
+description: Detects modification of a service's 'ServiceDll' registry parameter. This is a key step in the 'Bring Your Own Vulnerable Service DLL' (BYOVSDLL) technique used by PPLhost to load a vulnerable DLL into a service process.
+references:
+  - https://unit42.paloaltonetworks.com/bypassing-windows-ppl-pplhost/
+author: cyber.netsecops.io
+date: 2026-12-02
+falsepositives:
+  - Legitimate software installers or updaters may modify this value.
+level: high
+logsource:
+  category: registry_event
+  product: windows
+detection:
+  selection:
+    TargetObject|contains: '\SYSTEM\CurrentControlSet\Services\'
+    TargetObject|endswith: '\Parameters\ServiceDll'
+  filter_legit_procs:
+    Image|endswith:
+      - '\services.exe'
+      - '\svchost.exe'
+      - '\TiWorker.exe'
+      - '\msiexec.exe'
+  condition: selection and not filter_legit_procs

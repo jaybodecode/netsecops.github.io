@@ -1,0 +1,379 @@
+{
+  "id": "e3c7d3d7-8637-496d-8f11-d51460d368e3",
+  "slug": "neural-override-ai-python-rat-targets-scada-systems",
+  "headline": "New AI-Powered Python RAT 'Neural Override' Uses LLMs to Automate Attacks",
+  "title": "Neural Override: AI-Powered Python RAT Targets SCADA Systems",
+  "summary": "Security researchers have identified 'Neural Override,' a sophisticated Python-based Remote Access Trojan (RAT) for Windows that uses the OpenRouter API to leverage Large Language Models (LLMs) for autonomous attack planning. The malware communicates via Telegram for command and control (C2) and is capable of executing ransomware, DDoS attacks, and credential theft without direct operator intervention. Analysis reveals a dedicated but currently incomplete module for attacking SCADA systems, signaling a significant evolution in threats against industrial control systems (ICS). The malware's rapid development, with capabilities jumping from 19 to 61 in under 24 hours, suggests the use of AI-assisted code generation by its author.",
+  "full_report": "## Executive Summary\n\n**[Unit 42](https://unit42.paloaltonetworks.com/)** researchers have discovered and analyzed **[Neural Override](https://unit42.paloaltonetworks.com/neural-override-ai-telegram-rat/)**, a novel Python-based Remote Access Trojan (RAT) designed for **[Microsoft](https://www.microsoft.com/security)** Windows systems. This malware represents a significant evolution in automated threats by integrating a Large Language Model (LLM) via the **[OpenRouter](https://openrouter.ai/)** API to autonomously select and execute attacks. Controlled through the **[Telegram](https://telegram.org/)** messaging platform, Neural Override can deploy ransomware, launch DDoS attacks, steal credentials, and establish persistence. Most concerning is the presence of a framework designed to attack Supervisory Control and Data Acquisition (SCADA) systems, indicating a clear intent to target Operational Technology (OT) and Industrial Control Systems (ICS). Although the SCADA module's protocol-level code is not yet present, its framework highlights the emerging risk of AI-driven attacks against critical infrastructure, as warned by **[CISA](https://www.cisa.gov)**.\n\n## Threat Overview\n\nNeural Override is a multi-capability RAT that leverages artificial intelligence to function as an autonomous weapon system. Its core functionality is built around three components: a Telegram bot for command and control (C2), the OpenRouter API to access various LLMs for decision-making, and a suite of malicious Python scripts for execution on the victim's machine.\n\nThe malware's `autopilot_loop()` function periodically collects system information (hostname, OS, IP, running processes) from a compromised host. This data is sent to an LLM with a prompt asking it to devise an \"optimal action plan for maximum damage/control\" from a list of 61 available commands. The LLM returns a JSON-formatted attack plan, which the RAT then executes automatically. This removes the need for a human operator to be present during the attack lifecycle.\n\nResearchers tracked five builds over one month, observing a rapid evolution from a simple Telegram bot to a complex framework. The most significant leap involved an increase from 19 to 61 capabilities in less than 24 hours, strongly suggesting the threat actor is using AI to assist in the malware's development. The threat actor, identified by the Telegram handle **[Xakmee](https://unit42.paloaltonetworks.com/neural-override-ai-telegram-rat/)**, appears to be unsophisticated, having reused the same Telegram bot token and API keys across all observed builds.\n\n## Technical Analysis\n\nNeural Override's architecture is centered on its ability to offload decision-making to an external AI model. \n\n### Autonomous Attack Loop\nThe core of the malware is the `autopilot_loop()` function, which runs in a background thread every 300 seconds. In each cycle, it performs the following steps:\n1.  **System Reconnaissance:** It gathers host data using common system commands, mapping to [`T1082 - System Information Discovery`](https://attack.mitre.org/techniques/T1082/) and [`T1057 - Process Discovery`](https://attack.mitre.org/techniques/T1057/).\n2.  **LLM Prompting:** The collected data is formatted and sent to the OpenRouter API. The prompt, written in Ukrainian, instructs the LLM to act as \"Neural Override v9.3 bot-helper\" and choose from a list of commands, including `scada_attack` and `apocalypse`. This leverages [`T1071.001 - Web Protocols`](https://attack.mitre.org/techniques/T1071/001/) for C2 and data transmission.\n3.  **Plan Execution:** The `execute_plan()` function parses the JSON response from the LLM and executes the specified commands, which range from ransomware (`T1486 - Data Encrypted for Impact`) and DDoS (`T1498 - Network Denial of Service`) to credential theft (`T1555 - Credentials from Password Stores`) and persistence (`T1547.001 - Registry Run Keys / Startup Folder`).\n\n### Fallback and C2 Mechanism\nThe malware includes a fallback mechanism, `init_local_ai()`, which attempts to load **[Microsoft's DialoGPT-medium](https://huggingface.co/microsoft/DialoGPT-medium)** model locally if the OpenRouter API is unreachable. This demonstrates a degree of resilience. The primary C2 channel is a Telegram bot (`@Skibidi_16_bot`) managed through the `manybot[.]io` service, a simple bot-building platform. This use of a legitimate service for C2 is an example of [`T1102.002 - Web Service`](https://attack.mitre.org/techniques/T1102/002/).\n\n### SCADA Component\nA significant but incomplete feature is the SCADA attack capability. The main script calls an external Python module named `scada_commander.py`, which has not yet been found. While the framework to trigger these attacks exists, the specific code to interact with ICS protocols is missing. This represents a clear intent to bridge IT and OT environments, aligning with techniques like [`T0884 - Connection to ICS`](https://attack.mitre.org/techniques/T0884/).\n\n## Impact Assessment\n\nThe immediate impact of a Neural Override infection includes data loss from ransomware, service disruption from DDoS attacks, and data breaches from credential theft. The autonomous nature of the RAT means that once a system is compromised, a full-scale attack can proceed without further human interaction, drastically reducing the time from infection to impact.\n\nThe most severe potential impact lies in its SCADA-targeting capabilities. If the `scada_commander.py` module is developed and deployed, Neural Override could be used to manipulate or disrupt physical processes in critical infrastructure sectors like energy, manufacturing, and water treatment. This could lead to equipment damage, production shutdowns, and public safety risks. The malware's existence validates the concerns outlined in CISA advisory AA26-231A regarding threat actors using AI to develop exploits against OT environments, including Programmable Logic Controllers (PLCs).\n\n## IOCs — Directly from Articles\n\nThe following indicators were identified in the source code and infrastructure analysis.\n\n| Type | Value | Description |\n|---|---|---|\n| Other | @Skibidi_16_bot | Telegram bot name used for C2. |\n| Other | @Xakmee | Telegram operator account handle. |\n| Other | @Vsom_Cheat_Crark_Meln | Telegram channel linked to the operator account. |\n| Other | manybot[.]io | Consumer bot-building service used for the C2 infrastructure. |\n| File Name | scada_commander.py | Name of the external Python module for SCADA attacks (not yet discovered). |\n| Other | microsoft/DialoGPT-medium | Local LLM model used as a fallback. |\n\n## Cyber Observables — Hunting Hints\n\nSecurity teams may want to hunt for the following patterns that could indicate related activity:\n\n| Type | Value | Description | Context | Confidence |\n|---|---|---|---|---|\n| url_pattern | api.openrouter.ai/v1/chat/completions | The API endpoint for OpenRouter used by the malware for LLM-based decisions. | Monitor outbound web traffic from servers and endpoints, especially from Python processes. | high |\n| file_name | scada_commander.py | The filename of the SCADA attack module. | Search for this file on disk, particularly in user profiles or temp directories where Python scripts might be dropped. | high |\n| process_name | python.exe | The malware is Python-based; look for unusual Python processes. | Monitor process execution logs (e.g., Windows Event ID 4688) for Python processes making outbound network connections to Telegram or OpenRouter. | medium |\n| network_traffic_pattern | api.telegram.org | The malware uses Telegram for C2. | Block or monitor outbound connections to Telegram's API endpoints from servers and non-standard user devices. | medium |\n| command_line_pattern | nmap 192.168.* | The malware was observed using nmap for internal network scanning. | Monitor command-line arguments for reconnaissance tools like nmap, especially on systems that should not be running them. | low |\n\n## Detection & Response\n\nDetecting Neural Override requires a multi-layered approach focusing on network traffic, endpoint behavior, and API usage.\n\n1.  **Network Monitoring:** Implement strict egress filtering to block or alert on outbound connections to `api.openrouter.ai` and `api.telegram.org` from servers and critical endpoints. Use **[Network Traffic Analysis](https://d3fend.mitre.org/technique/d3f:NetworkTrafficAnalysis)** (D3-NTA) to baseline normal traffic and identify anomalous connections from Python processes.\n\n2.  **Endpoint Detection (EDR):** Deploy EDR solutions to monitor for suspicious Python script execution. Create rules to detect the creation of files like `scada_commander.py` or the execution of Python processes that spawn network connections to known LLM or messaging APIs. Monitor for command-line activity related to system information gathering followed by an outbound connection.\n\n3.  **API and Cloud Monitoring:** For organizations that use LLM APIs for legitimate purposes, monitor API logs for unusual prompts, especially those containing hostnames, IP addresses, or lists of malicious commands.\n\n4.  **Incident Response:** If an infection is suspected, immediately isolate the affected host from the network to sever its C2 connection. Preserve the system for forensic analysis to recover any dropped scripts, including potentially the `scada_commander.py` module if present.\n\n## Mitigation\n\nDefending against threats like Neural Override requires both tactical and strategic controls, with a strong emphasis on hardening OT environments.\n\n-   **Network Segmentation:** Implement robust network segmentation between IT and OT environments. This is a critical control to prevent a compromised IT system from impacting ICS/SCADA systems. This aligns with **[MITRE ATT&CK Mitigation M1030](https://attack.mitre.org/mitigations/M1030/)**.\n-   **Application Control:** Use application allowlisting policies to restrict the execution of unauthorized scripts, including Python (`python.exe`). This directly counters the malware's execution vector and maps to **[M1038 - Execution Prevention](https://attack.mitre.org/mitigations/M1038/)**.\n-   **Egress Traffic Filtering:** Strictly control and monitor outbound network traffic. Deny all outbound connections by default and only allow traffic to known-good destinations required for business operations. This helps block C2 communication with Telegram and OpenRouter, aligning with **[M1037 - Filter Network Traffic](https://attack.mitre.org/mitigations/M1037/)**.\n-   **Endpoint Security:** Deploy and maintain an up-to-date antivirus or EDR solution (**[M1049 - Antivirus/Antimalware](https://attack.mitre.org/mitigations/M1049/)**) capable of behavior-based detection to identify suspicious process chains and script execution.\n-   **Credential Security:** Enforce strong password policies and multi-factor authentication (MFA) to limit the impact of credential theft, a key capability of this RAT.",
+  "twitter_post": "Unit 42 uncovers 'Neural Override,' a new AI-powered Python RAT for Windows. It uses LLMs via OpenRouter to automate attacks & has a module for targeting SCADA systems. C2 is handled via Telegram. #Malware #AI #SCADA #ICS #Python #ThreatIntel",
+  "meta_description": "Unit 42 analysis of Neural Override, a new AI-powered Python RAT that uses Telegram for C2 and LLMs to autonomously plan attacks on Windows, including SCADA systems.",
+  "category": [
+    "Malware",
+    "Industrial Control Systems",
+    "Threat Intelligence"
+  ],
+  "severity": "high",
+  "entities": [
+    {
+      "name": "Neural Override",
+      "type": "malware",
+      "url": "https://unit42.paloaltonetworks.com/neural-override-ai-telegram-rat/"
+    },
+    {
+      "name": "Unit 42",
+      "type": "security_organization",
+      "url": "https://unit42.paloaltonetworks.com/"
+    },
+    {
+      "name": "Palo Alto Networks",
+      "type": "vendor",
+      "url": "https://www.paloaltonetworks.com/"
+    },
+    {
+      "name": "Python",
+      "type": "technology",
+      "url": "https://en.wikipedia.org/wiki/Python_(programming_language)"
+    },
+    {
+      "name": "Microsoft",
+      "type": "vendor",
+      "url": "https://www.microsoft.com/"
+    },
+    {
+      "name": "Windows",
+      "type": "product",
+      "url": "https://en.wikipedia.org/wiki/Microsoft_Windows"
+    },
+    {
+      "name": "Telegram",
+      "type": "product",
+      "url": "https://telegram.org/"
+    },
+    {
+      "name": "OpenRouter",
+      "type": "product",
+      "url": "https://openrouter.ai/"
+    },
+    {
+      "name": "SCADA",
+      "type": "technology",
+      "url": "https://en.wikipedia.org/wiki/SCADA"
+    },
+    {
+      "name": "ICS",
+      "type": "technology",
+      "url": "https://www.cisa.gov/industrial-control-systems"
+    },
+    {
+      "name": "CISA",
+      "type": "government_agency",
+      "url": "https://www.cisa.gov"
+    },
+    {
+      "name": "DialoGPT-medium",
+      "type": "product"
+    },
+    {
+      "name": "Xakmee",
+      "type": "threat_actor"
+    },
+    {
+      "name": "manybot.io",
+      "type": "product"
+    },
+    {
+      "name": "Asher Davila",
+      "type": "person"
+    },
+    {
+      "name": "Chris Navarrete",
+      "type": "person"
+    },
+    {
+      "name": "Doel Santos",
+      "type": "person"
+    }
+  ],
+  "cves": [],
+  "sources": [
+    {
+      "url": "https://unit42.paloaltonetworks.com/neural-override-ai-telegram-rat/",
+      "title": "Neural Override: The Evolution of a Python RAT That Uses AI to Plan Its Own Attacks and Target SCADA Systems",
+      "friendly_name": "Unit 42",
+      "website": "unit42.paloaltonetworks.com",
+      "date": "2026-12-02"
+    }
+  ],
+  "events": [
+    {
+      "datetime": "2026-11",
+      "summary": "Over a one-month period, five successive builds of Neural Override were developed and observed."
+    },
+    {
+      "datetime": "2026-11-30T00:00:00Z",
+      "summary": "In under 24 hours, the malware's capabilities evolved from 19 to 61 distinct functions, suggesting AI-assisted code generation."
+    },
+    {
+      "datetime": "2026-12-02T15:00:42Z",
+      "summary": "Unit 42 publishes its research on Neural Override, detailing its capabilities and architecture."
+    }
+  ],
+  "mitre_techniques": [
+    {
+      "id": "T1059.006",
+      "name": "Python",
+      "tactic": "Execution"
+    },
+    {
+      "id": "T1102.002",
+      "name": "Web Service",
+      "tactic": "Command and Control"
+    },
+    {
+      "id": "T1071.001",
+      "name": "Web Protocols",
+      "tactic": "Command and Control"
+    },
+    {
+      "id": "T1082",
+      "name": "System Information Discovery",
+      "tactic": "Discovery"
+    },
+    {
+      "id": "T1057",
+      "name": "Process Discovery",
+      "tactic": "Discovery"
+    },
+    {
+      "id": "T1486",
+      "name": "Data Encrypted for Impact",
+      "tactic": "Impact"
+    },
+    {
+      "id": "T1498",
+      "name": "Network Denial of Service",
+      "tactic": "Impact"
+    },
+    {
+      "id": "T1555",
+      "name": "Credentials from Password Stores",
+      "tactic": "Credential Access"
+    },
+    {
+      "id": "T1547.001",
+      "name": "Registry Run Keys / Startup Folder",
+      "tactic": "Persistence"
+    },
+    {
+      "id": "T0884",
+      "name": "Connection to ICS",
+      "tactic": "Lateral Movement"
+    }
+  ],
+  "mitre_mitigations": [
+    {
+      "id": "M1037",
+      "name": "Filter Network Traffic",
+      "d3fend_techniques": [
+        {
+          "id": "D3-NI",
+          "name": "Network Isolation",
+          "url": "https://d3fend.mitre.org/technique/d3f:NetworkIsolation"
+        }
+      ],
+      "description": "Block or monitor outbound traffic to non-essential web services like Telegram and OpenRouter to disrupt C2 and AI-planning capabilities.",
+      "domain": "enterprise"
+    },
+    {
+      "id": "M1038",
+      "name": "Execution Prevention",
+      "d3fend_techniques": [
+        {
+          "id": "D3-EAL",
+          "name": "Executable Allowlisting",
+          "url": "https://d3fend.mitre.org/technique/d3f:ExecutableAllowlisting"
+        },
+        {
+          "id": "D3-EDL",
+          "name": "Executable Denylisting",
+          "url": "https://d3fend.mitre.org/technique/d3f:ExecutableDenylisting"
+        }
+      ],
+      "description": "Use application control policies to prevent the execution of unauthorized interpreters like Python on systems where it is not required.",
+      "domain": "enterprise"
+    },
+    {
+      "id": "M1030",
+      "name": "Network Segmentation",
+      "d3fend_techniques": [
+        {
+          "id": "D3-BDI",
+          "name": "Broadcast Domain Isolation",
+          "url": "https://d3fend.mitre.org/technique/d3f:BroadcastDomainIsolation"
+        },
+        {
+          "id": "D3-ITF",
+          "name": "Inbound Traffic Filtering",
+          "url": "https://d3fend.mitre.org/technique/d3f:InboundTrafficFiltering"
+        }
+      ],
+      "description": "Implement strict segmentation between IT and OT networks to prevent threats like Neural Override from crossing into critical SCADA/ICS environments.",
+      "domain": "ics"
+    },
+    {
+      "id": "M1049",
+      "name": "Antivirus/Antimalware",
+      "d3fend_techniques": [
+        {
+          "id": "D3-PA",
+          "name": "Process Analysis",
+          "url": "https://d3fend.mitre.org/technique/d3f:ProcessAnalysis"
+        },
+        {
+          "id": "D3-FH",
+          "name": "File Hashing",
+          "url": "https://d3fend.mitre.org/technique/d3f:FileHashing"
+        }
+      ],
+      "description": "Utilize EDR and antivirus solutions with behavioral detection to identify and block suspicious script execution and process chains.",
+      "domain": "enterprise"
+    },
+    {
+      "id": "M1047",
+      "name": "Audit",
+      "d3fend_techniques": [
+        {
+          "id": "D3-SFA",
+          "name": "System File Analysis",
+          "url": "https://d3fend.mitre.org/technique/d3f:SystemFileAnalysis"
+        }
+      ],
+      "description": "Enable comprehensive logging of process execution, command-line arguments, and network connections to facilitate threat hunting and incident investigation.",
+      "domain": "enterprise"
+    }
+  ],
+  "d3fend_countermeasures": [
+    {
+      "technique_id": "D3-NTA",
+      "technique_name": "Network Traffic Analysis",
+      "url": "https://d3fend.mitre.org/technique/d3f:NetworkTrafficAnalysis",
+      "recommendation": "To counter Neural Override's C2 and AI-planning channels, deploy network monitoring solutions like Zeek or commercial equivalents to inspect outbound traffic. Specifically, create detection rules for HTTP/TLS connections to `api.openrouter.ai` and `api.telegram.org` originating from unexpected sources, such as servers or workstations without a business need. Since the traffic is likely encrypted, focus on analyzing metadata: TLS certificate subjects, JA3/JA3S hashes, and connection volume. A baseline of normal network behavior is crucial. Any Python process initiating connections to these domains should be treated as a high-priority alert. This technique directly targets the malware's reliance on external web services for its core functionality, providing a critical choke point for detection and blocking.",
+      "mitre_mitigation_id": "M1031"
+    },
+    {
+      "technique_id": "D3-EAL",
+      "technique_name": "Executable Allowlisting",
+      "url": "https://d3fend.mitre.org/technique/d3f:ExecutableAllowlisting",
+      "recommendation": "Given that Neural Override is a Python-based script, an effective hardening measure is to restrict the execution of the Python interpreter (`python.exe`) itself. Implement an application control solution like Windows Defender Application Control (WDAC) or AppLocker. On endpoints and servers where Python is not required for business functions, it should be completely blocked. In environments where developers need Python, policies should be configured to only allow signed scripts from trusted publishers and specific, approved script paths. This prevents the RAT from running even if it is successfully dropped on the system. This countermeasure is highly effective at preventing the initial execution phase of script-based malware like Neural Override.",
+      "mitre_mitigation_id": "M1038"
+    },
+    {
+      "technique_id": "D3-NI",
+      "technique_name": "Network Isolation",
+      "url": "https://d3fend.mitre.org/technique/d3f:NetworkIsolation",
+      "recommendation": "The SCADA-targeting module of Neural Override makes network isolation a critical defense. The IT and OT networks must be strictly segmented using firewalls and unidirectional gateways where possible. All traffic between the two zones must be denied by default, with narrowly defined rules for essential communication only. For example, a data historian in the OT network might be allowed to send data to a server in the IT network, but no connections should be allowed from IT into OT. This creates an 'air gap' or a heavily controlled bridge that would prevent a compromised IT workstation from being able to reach and attack SCADA/ICS devices. This is the most important defense-in-depth control to mitigate the risk of physical damage from this type of threat.",
+      "mitre_mitigation_id": "M1035"
+    }
+  ],
+  "iocs": [
+    {
+      "type": "other",
+      "value": "@Skibidi_16_bot",
+      "description": "Telegram bot name used for C2."
+    },
+    {
+      "type": "other",
+      "value": "@Xakmee",
+      "description": "Telegram operator account handle."
+    },
+    {
+      "type": "other",
+      "value": "@Vsom_Cheat_Crark_Meln",
+      "description": "Telegram channel linked to the operator account."
+    },
+    {
+      "type": "domain",
+      "value": "manybot.io",
+      "description": "Consumer bot-building service used for the C2 infrastructure."
+    },
+    {
+      "type": "file_name",
+      "value": "scada_commander.py",
+      "description": "Name of the external Python module for SCADA attacks (not yet discovered)."
+    }
+  ],
+  "cyber_observables": [
+    {
+      "type": "url_pattern",
+      "value": "api.openrouter.ai/v1/chat/completions",
+      "description": "The API endpoint for OpenRouter used by the malware for LLM-based decisions.",
+      "context": "Outbound web traffic logs (proxy, firewall, NetFlow)",
+      "confidence": "high"
+    },
+    {
+      "type": "network_traffic_pattern",
+      "value": "api.telegram.org",
+      "description": "The malware uses Telegram's API for command and control.",
+      "context": "Outbound web traffic logs; DNS query logs.",
+      "confidence": "high"
+    },
+    {
+      "type": "file_name",
+      "value": "scada_commander.py",
+      "description": "The filename of the undiscovered SCADA attack module. Its presence is a strong indicator.",
+      "context": "File integrity monitoring (FIM); EDR alerts on file creation.",
+      "confidence": "high"
+    },
+    {
+      "type": "process_name",
+      "value": "python.exe",
+      "description": "Look for Python processes making outbound connections to OpenRouter or Telegram APIs.",
+      "context": "Process execution logs (Windows Event ID 4688, Sysmon Event ID 1) correlated with network logs.",
+      "confidence": "medium"
+    },
+    {
+      "type": "log_source",
+      "value": "Windows Event Log (System, Security, Application)",
+      "description": "General source for detecting process creation, service installation, and other persistence mechanisms.",
+      "context": "SIEM analysis of endpoint logs.",
+      "confidence": "medium"
+    },
+    {
+      "type": "command_line_pattern",
+      "value": "nmap 192.168.",
+      "description": "The malware uses nmap for internal reconnaissance. This command is unusual on standard workstations or servers.",
+      "context": "Command-line logging (Sysmon Event ID 1, PowerShell Script Block Logging).",
+      "confidence": "low"
+    }
+  ],
+  "tags": [
+    "AI-powered malware",
+    "Python RAT",
+    "Telegram C2",
+    "SCADA",
+    "ICS",
+    "LLM",
+    "OpenRouter",
+    "Ransomware",
+    "DDoS",
+    "Credential Theft",
+    "Autonomous Attack"
+  ],
+  "extract_datetime": "2026-12-03T15:00:00.000Z",
+  "article_type": "Report",
+  "impact_scope": {
+    "geographic_scope": "global",
+    "industries_affected": [
+      "Critical Infrastructure",
+      "Manufacturing",
+      "Energy"
+    ],
+    "other_affected": [
+      "Organizations with SCADA/ICS environments"
+    ]
+  },
+  "pub_date": "2026-12-03",
+  "reading_time_minutes": 10,
+  "createdAt": "2026-12-03T15:00:00.000Z",
+  "updatedAt": "2026-12-03T15:00:00.000Z"
+}

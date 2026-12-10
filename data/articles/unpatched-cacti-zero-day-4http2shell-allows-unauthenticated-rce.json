@@ -1,0 +1,133 @@
+{
+  "id": "207d55da-404b-4568-9989-46fc709a46b7",
+  "slug": "unpatched-cacti-zero-day-4http2shell-allows-unauthenticated-rce",
+  "headline": "Unpatched Cacti Zero-Day (4HTTP2SHELL) Allows Unauthenticated RCE",
+  "title": "Cacti Zero-Day '4HTTP2SHELL' Enables Unauthenticated RCE",
+  "summary": "A critical unpatched zero-day vulnerability, dubbed 4HTTP2SHELL, affects the Cacti network monitoring tool, allowing unauthenticated remote code execution with a publicly available PoC exploit. The flaw, present in version 1.2.31, is a SQL injection that can be triggered with four HTTP requests if the guest account is enabled.",
+  "full_report": "## Executive Summary\nA **critical vulnerability** has been publicly disclosed for **[Cacti](https://www.cacti.net/)**, a popular open-source network monitoring tool. The zero-day flaw, named **4HTTP2SHELL**, allows an unauthenticated attacker to achieve remote code execution (RCE) on a vulnerable server. A proof-of-concept (PoC) exploit was released on November 26, 2026, by a researcher, increasing the risk of exploitation. The vulnerability affects Cacti Core version 1.2.31 and is exploitable if the guest account is enabled. The Cacti development team has acknowledged the flaw and is working on a patch, which is expected in version 1.2.32. In the meantime, all administrators are urged to disable the guest account immediately.\n\n## Vulnerability Details\nThe vulnerability is a SQL injection that can be escalated to remote code execution. It exists in the latest stable version, `Cacti Core 1.2.31`. The key prerequisite for exploitation is that the Cacti guest account must be enabled. While this account has been disabled by default in new installations for many years, numerous existing deployments may still have it active for ease of access to public graphs.\n\nThe attack, as demonstrated by the public PoC, involves sending just four crafted HTTP requests. It does not require any authentication, API key, or user interaction. The attacker abuses the guest account's limited privileges to write a malicious, non-numeric value into a graph preference setting in the database. When Cacti's poller process next runs, it incorrectly processes this malicious string, leading to the execution of arbitrary commands on the underlying operating system with the permissions of the Cacti server user (e.g., `www-data`).\n\n## Affected Systems\n- **Product:** Cacti Core\n- **Affected Version:** 1.2.31 and potentially prior versions.\n- **Condition:** The 'Guest User' account must be enabled in the Cacti settings.\n\n## Exploitation Status\n> **WARNING:** A public proof-of-concept exploit is available. This significantly increases the likelihood of widespread scanning and exploitation attempts by threat actors.\n\nThe vulnerability was disclosed publicly without prior coordination with the Cacti development team. The Cacti team has since merged fixes into their development branches, but an official, stable patch was not available at the time of the disclosure. A second researcher had independently discovered and responsibly disclosed the same flaw on November 19, which is being tracked as `GHSA-5x85-g4vc-gq53`.\n\n## Impact Assessment\nSuccessful exploitation of 4HTTP2SHELL is critical. An attacker can gain full control over the Cacti server. Since Cacti is often used to monitor and manage critical network infrastructure, it frequently stores credentials (e.g., SNMP community strings) for routers, switches, and servers. An attacker who compromises the Cacti server could:\n- Steal these credentials to pivot laterally into the wider corporate network.\n- Disrupt network monitoring, blinding the organization to outages or other security incidents.\n- Use the compromised server as a beachhead for further attacks.\n\n## Cyber Observables — Hunting Hints\nThe following patterns may help identify vulnerable systems or exploitation attempts:\n\n| Type | Value / Pattern | Description | Context |\n|---|---|---|---|\n| `url_pattern` | `cacti/graph_view.php` | Look for unusual POST requests to this and other Cacti pages from unauthenticated users. | Web server access logs | \n| `log_source` | `Cacti Audit Log` | Check for unexpected configuration changes made by the guest user account. | Cacti application logs | \n| `other` | `Cacti User Management` | Check `Console > User Management` to see if the 'Guest User' account is enabled. | Cacti web interface | \n| `log_source` | `Database Logs` | Monitor for malformed SQL queries related to graph preference updates. | MySQL/MariaDB logs | \n\n## Detection Methods\n1.  **Check for Enabled Guest Account:** The most direct way to assess risk is to log into your Cacti instance, navigate to `Console > User Management`, and verify that the `Guest User` account is disabled. If it is enabled, your system is vulnerable.\n2.  **Web Log Analysis:** Review web server access logs for a sequence of four HTTP requests from the same IP address targeting Cacti's PHP files, consistent with the PoC's methodology. Look for unusual parameters being passed in POST requests.\n3.  **Vulnerability Scanners:** Update vulnerability scanning tools with plugins that check for this specific issue.\n\n## Remediation Steps\n> **IMMEDIATE ACTION REQUIRED:** Until Cacti version 1.2.32 is released, the following workarounds are critical.\n\n1.  **Disable the Guest Account:** This is the most important mitigation step. \n    - Log in to Cacti as an administrator.\n    - Go to `Console > User Management`.\n    - Select the `guest` user and choose `Disable` from the action dropdown, then click `Go`.\n2.  **Restrict Access:** Limit access to the Cacti web interface to trusted IP addresses and internal networks only. It should not be exposed directly to the public internet if possible.\n3.  **Patch When Available:** Monitor the official Cacti website and apply the patch for version 1.2.32 as soon as it is released.\n4.  **Hunt for Compromise:** After applying mitigations, review logs for any signs of past exploitation attempts.",
+  "twitter_post": "CRITICAL: Unpatched zero-day RCE (4HTTP2SHELL) in Cacti 1.2.31 with public PoC. Allows unauthenticated RCE if guest account is enabled. Disable guest account NOW and restrict access. #0day #Cacti #RCE #Vulnerability",
+  "meta_description": "A critical unpatched zero-day RCE vulnerability (4HTTP2SHELL) in the Cacti network monitoring tool has a public proof-of-concept exploit.",
+  "category": [
+    "Vulnerability",
+    "Threat Intelligence",
+    "Patch Management"
+  ],
+  "severity": "critical",
+  "entities": [
+    {
+      "name": "Cacti",
+      "type": "product"
+    }
+  ],
+  "cves": [],
+  "sources": [
+    {
+      "url": "https://thehackernews.com/2026/11/unpatched-cacti-zero-day-enables-rce-in.html",
+      "title": "Unpatched Cacti Zero-Day Enables RCE in Just 4 HTTP Requests",
+      "date": "2026-11-28",
+      "website": "thehackernews.com"
+    },
+    {
+      "url": "https://mlq.ai/news/unpatched-cacti-zero-day-gets-a-public-exploit-for-remote-code-execution/",
+      "title": "Unpatched Cacti Zero-Day Gets a Public Exploit for Remote Code Execution",
+      "date": "2026-11-28",
+      "website": "mlq.ai"
+    },
+    {
+      "url": "https://infosecmonkey.com/cacti-4http2shell-zero-day/",
+      "title": "Cacti 4HTTP2SHELL Zero-Day: Unauthenticated RCE with Public PoC",
+      "date": "2026-11-28",
+      "website": "infosecmonkey.com"
+    },
+    {
+      "url": "https://mahapps.com/security-privacy/researcher-releases-4http2shell-exploit-for-cacti-zero-day-flaw/",
+      "title": "Researcher Releases 4HTTP2SHELL Exploit for Cacti Zero-Day Flaw",
+      "date": "2026-11-28",
+      "website": "mahapps.com"
+    }
+  ],
+  "events": [
+    {
+      "datetime": "2026-11-19T00:00:00Z",
+      "summary": "A researcher independently discovers and responsibly discloses the vulnerability to the Cacti team."
+    },
+    {
+      "datetime": "2026-11-26T00:00:00Z",
+      "summary": "A different researcher publicly releases details and a proof-of-concept exploit for the zero-day vulnerability (4HTTP2SHELL)."
+    },
+    {
+      "datetime": "2026-11-27T00:00:00Z",
+      "summary": "The Cacti development team acknowledges the flaw and merges fixes into its code branches, with a patch planned for version 1.2.32."
+    }
+  ],
+  "mitre_techniques": [
+    {
+      "id": "T1068",
+      "name": "Exploitation for Privilege Escalation",
+      "tactic": "Privilege Escalation"
+    },
+    {
+      "id": "T1190",
+      "name": "Exploit Public-Facing Application",
+      "tactic": "Initial Access"
+    },
+    {
+      "id": "T1505.003",
+      "name": "Web Shell",
+      "tactic": "Persistence"
+    }
+  ],
+  "tags": [
+    "4http2shell",
+    "cacti",
+    "poc",
+    "rce",
+    "unpatched",
+    "vulnerability",
+    "zero-day"
+  ],
+  "extract_datetime": "2026-11-29",
+  "article_type": "NewsArticle",
+  "impact_scope": {
+    "geographic_scope": "global",
+    "industries_affected": [
+      "Technology"
+    ],
+    "companies_affected": [],
+    "governments_affected": [],
+    "countries_affected": [],
+    "other_affected": [
+      "Network administrators"
+    ],
+    "people_affected_estimate": null
+  },
+  "keywords": [
+    "4http2shell",
+    "cacti",
+    "poc",
+    "rce",
+    "unpatched",
+    "vulnerability",
+    "zero-day"
+  ],
+  "pub_date": "2026-11-29",
+  "reading_time_minutes": null,
+  "createdAt": "2026-11-29T15:00:00.000Z",
+  "updatedAt": "2026-11-30T00:00:00Z",
+  "updates": [
+    {
+      "datetime": "2026-11-30T00:00:00Z",
+      "summary": "Refined attack chain details, updated exploitation status, and expanded detection methods for Cacti 4HTTP2SHELL zero-day.",
+      "content": "New details clarify the step-by-step attack chain, explaining how an unauthenticated attacker injects malicious SQL into guest user graph settings via four HTTP requests, which is then executed by the Cacti poller. As of November 27, 2026, there are no confirmed instances of active exploitation in the wild, though the risk remains extremely high. Additional detection methods include monitoring `cacti.log` for errors, auditing `poller.php` command line patterns, and using EDR to watch for suspicious child processes spawned by the Cacti service.",
+      "severity_change": "unchanged",
+      "sources": [
+        {
+          "url": "https://www.scworld.com/brief/zero-day-vulnerability-discovered-in-cacti-network-monitoring-platform",
+          "title": "scworld.com",
+          "website": "",
+          "date": "2026-11-30T00:00:00Z"
+        }
+      ]
+    }
+  ]
+}
