@@ -1,6 +1,6 @@
 # 'n0n' Extortion Group Claims Breach of Visa, Mastercard, JPMorgan
 
-**Severity:** high | **Category:** Threat Actor,Data Breach,Ransomware | **Updated:** 2026-11-16 | **Reading time:** 4 min
+**Severity:** high | **Category:** Threat Actor,Data Breach,Ransomware | **Updated:** 2026-12-11
 
 The data extortion group 'n0n' has made an unverified claim of stealing a trove of customer and marketing data from financial giants Visa, Mastercard, and JPMorgan Chase. The group, which operates by stealing data and threatening to leak it without deploying ransomware, has not provided proof. The allegedly stolen data includes cardholder profiles and booking information. None of the named companies have confirmed a breach.
 
@@ -65,10 +65,10 @@ Defenses against such large-scale data theft rely on a multi-layered security po
 3.  **Third-Party Risk Management**: Rigorously vet and monitor the security posture of all third-party vendors and partners who have access to sensitive data or networks.
 4.  **Network Segmentation**: Isolate critical data stores in highly secured network segments with strict ingress and egress filtering.
 
-**Tags:** data extortion, unverified claim, financial services, n0n, Visa, Mastercard, JPMorgan Chase
+**Tags:** JPMorgan Chase, Mastercard, Visa, data extortion, financial services, n0n, unverified claim
 
 ## Sources
-- [Extortion group n0n says it stole customer and marketing data from Visa, Mastercard and JPMorgan Chase. The claim, reported November 16, 2026, is unverified.](https://pasqualepillitteri.it/en/news/34013/n0n-group-claims-attack-on-visa-mastercard-and-jpmorgan) — Pascuale Pillitteri IT (2026-11-16)
+- [Extortion group n0n says it stole customer and marketing data from Visa, Mastercard and JPMorgan Chase. The claim, reported November 16, 2026, is unverified.](https://pasqualepillitteri.it/en/news/34013/n0n-group-claims-attack-on-visa-mastercard-and-jpmorgan) (2026-11-16)
 
 ---
 Source: https://cyber.netsecops.io/articles/extortion-group-n0n-claims-breach-of-visa-mastercard-jpmorgan/
