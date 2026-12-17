@@ -1,0 +1,152 @@
+{
+  "id": "cb12f6b2-f621-4099-ba7f-cad31c4dafb4",
+  "slug": "vbulletin-unauthenticated-rce-flaw-vbulletin2shell-disclosed",
+  "headline": "Critical 'vBulletin2Shell' RCE Flaw Threatens vBulletin Forums",
+  "title": "vBulletin RCE Flaw 'vBulletin2Shell' Disclosed",
+  "summary": "A critical unauthenticated remote code execution (RCE) vulnerability, dubbed 'vBulletin2Shell' and tracked as CVE-2026-137330, has been disclosed in vBulletin forum software. With a CVSS score of 9.3, the flaw stems from an insecure PHP deserialization issue and allows attackers to execute OS commands with a single HTTP request. A patch was released on November 19, 2026, but the public release of a proof-of-concept (PoC) exploit dramatically increases the risk of mass exploitation for unpatched forums running versions 6.2.2 through 6.2.4.",
+  "full_report": "## Executive Summary\nA critical unauthenticated remote code execution (RCE) vulnerability, named 'vBulletin2Shell' (**CVE-2026-137330**), was publicly disclosed on December 4, 2026, affecting the widely used **[vBulletin](https://www.vbulletin.com/)** forum software. The vulnerability, rated with a CVSS score of 9.3, is caused by an insecure PHP deserialization process. It allows an attacker to execute arbitrary PHP functions or operating system commands on the server by sending a single, crafted HTTP POST request, requiring no authentication. A patch was released by vBulletin on November 19, 2026, for versions 6.2.2, 6.2.3, and 6.2.4. However, with a proof-of-concept (PoC) exploit now public, tens of thousands of unpatched forums are at immediate risk of complete compromise.\n\n---\n\n## Vulnerability Details\n**CVE-2026-137330** ('vBulletin2Shell') is a pre-authentication RCE vulnerability rooted in PHP's `unserialize()` function being used on user-controllable data. An attacker can craft a malicious serialized object and send it to the `/ajax/render/contententry_editor` endpoint. When the server deserializes this object, it can trigger a gadget chain within the vBulletin codebase, leading to arbitrary code execution.\n\nKey details:\n*   **Vulnerability Type:** Insecure Deserialization\n*   **Attack Vector:** Network\n*   **Privileges Required:** None\n*   **User Interaction:** None\n*   **Impact:** Complete system compromise (Confidentiality, Integrity, Availability)\n\nThe same patch release also addressed two related data disclosure flaws, **CVE-2026-137328** and **CVE-2026-137329**, which could expose private messages and other sensitive forum data.\n\n## Affected Systems\nThe vulnerability affects the following versions of vBulletin:\n\n*   vBulletin `6.2.2`\n*   vBulletin `6.2.3`\n*   vBulletin `6.2.4` (prior to Patch Level 1)\n\nAdministrators can verify their version and patch level in the vBulletin admin control panel.\n\n## Exploitation Status\nA proof-of-concept (PoC) exploit for 'vBulletin2Shell' was released publicly alongside the vulnerability disclosure. This significantly lowers the barrier to entry for attackers. Automated scanning for vulnerable vBulletin instances is highly likely to be underway. Given vBulletin's history of being targeted by mass-exploitation campaigns, administrators of unpatched forums should assume they are being actively targeted.\n\n## Impact Assessment\nSuccessful exploitation of **CVE-2026-137330** grants an attacker full control over the underlying web server with the permissions of the web server user (e.g., `www-data`). This allows the attacker to:\n\n*   Read, modify, or delete the entire forum database, including user credentials (hashed passwords), private messages, and email addresses.\n*   Deface the website or inject malicious content, such as malware droppers or phishing pages.\n*   Use the compromised server as a pivot point to attack other systems within the network.\n*   Install persistent backdoors or add the server to a botnet.\n\nThe consequences include severe data breaches, reputational damage, and significant cleanup and recovery costs.\n\n## Cyber Observables — Hunting Hints\nSecurity teams should hunt for these patterns to identify exploitation attempts:\n\n| Type | Value | Description |\n|---|---|---|\n| URL Pattern | `/ajax/render/contententry_editor` | This is the vulnerable endpoint. Any POST requests to this URL from unknown or suspicious sources should be investigated. |\n| Log Source | Web Server Access Logs | Look for POST requests to the vulnerable endpoint that result in HTTP 500 errors or have unusual user-agent strings. |\n| Process Name | `httpd`, `apache2`, `php-fpm` | Monitor for these processes spawning shell commands like `sh`, `bash`, `whoami`, `id`, or network tools like `curl` and `wget`. |\n| String Pattern | `O:[length]:\"[class_name]\":` | This pattern, found in POST body data, is indicative of a PHP serialized object and is a core component of the exploit. |\n\n## Detection & Response\n1.  **Analyze Web Logs:** Scrutinize web server access logs for POST requests to the `/ajax/render/contententry_editor` endpoint. Pay close attention to the size of the request body and the source IP address. This aligns with **[D3FEND Network Traffic Analysis (D3-NTA)](https://d3fend.mitre.org/technique/d3f:NetworkTrafficAnalysis)**.\n2.  **EDR and Process Monitoring:** Use an EDR solution to monitor for web server processes spawning suspicious child processes (e.g., shells, interpreters). This is a strong indicator of successful RCE and is a form of **[D3FEND Process Analysis (D3-PA)](https://d3fend.mitre.org/technique/d3f:ProcessAnalysis)**.\n3.  **WAF Rule Implementation:** If a patch cannot be applied immediately, create a Web Application Firewall (WAF) rule to block all POST requests to the vulnerable endpoint. This is a crucial compensating control.\n4.  **Check for Backdoors:** If a system is found to be vulnerable, a full investigation is required. Check for newly created files, especially PHP files in web-accessible directories, and review cron jobs or system timers for persistence mechanisms.\n\n## Mitigation\n1.  **Patch Immediately:** The most important step is to apply the security patches released by vBulletin on November 19, 2026. This will bring affected versions to a secure patch level.\n2.  **Implement WAF Block:** As a temporary or layered defense, use a WAF to block POST requests to `/ajax/render/contententry_editor`. This can prevent the exploit from reaching the vulnerable code.\n3.  **Disable Unnecessary PHP Functions:** Harden the PHP configuration (`php.ini`) by disabling dangerous functions often used in RCE exploits, such as `exec`, `shell_exec`, `system`, `passthru`, and `popen`, if they are not required by legitimate application functionality. This is a form of **[D3FEND Application Hardening (D3-AH)](https://d3fend.mitre.org/technique/d3f:ApplicationHardening)**.\n4.  **Network Segmentation:** Run the vBulletin forum on an isolated server or container to limit the impact of a potential compromise, preventing an attacker from easily moving laterally to other parts of the network.",
+  "twitter_post": "CRITICAL: A new unauthenticated RCE flaw 'vBulletin2Shell' (CVE-2026-137330, CVSS 9.3) affects vBulletin forums. PoC is public. Attackers can gain full server control. Patch immediately! #vBulletin #RCE #CyberSecurity #Vulnerability #InfoSec",
+  "meta_description": "A critical unauthenticated RCE vulnerability (CVE-2026-137330) in vBulletin, dubbed 'vBulletin2Shell', allows for complete server compromise. PoC is public.",
+  "category": [
+    "Vulnerability",
+    "Cyberattack"
+  ],
+  "severity": "critical",
+  "entities": [
+    {
+      "name": "vBulletin",
+      "type": "product",
+      "url": "https://www.vbulletin.com/"
+    },
+    {
+      "name": "PHP",
+      "type": "technology",
+      "url": "https://en.wikipedia.org/wiki/PHP"
+    }
+  ],
+  "cves": [
+    {
+      "id": "CVE-2026-137330",
+      "cvss_score": 9.3,
+      "severity": "critical"
+    },
+    {
+      "id": "CVE-2026-137328",
+      "severity": "medium"
+    },
+    {
+      "id": "CVE-2026-137329",
+      "severity": "medium"
+    }
+  ],
+  "sources": [
+    {
+      "url": "https://aviatrix.ai/threat-research-center/critical-vbulletin-flaw-cve-2026-137330-unauthenticated-rce-2026/",
+      "title": "aviatrix.ai",
+      "friendly_name": "Aviatrix",
+      "website": "aviatrix.ai",
+      "date": "2026-12-04"
+    }
+  ],
+  "events": [
+    {
+      "datetime": "2026-11-19T00:00:00Z",
+      "summary": "vBulletin releases patches for CVE-2026-137330 and related vulnerabilities."
+    },
+    {
+      "datetime": "2026-12-04T00:00:00Z",
+      "summary": "Security researcher Duarte Santos publicly discloses the 'vBulletin2Shell' vulnerability and PoC."
+    }
+  ],
+  "mitre_techniques": [
+    {
+      "id": "T1190",
+      "name": "Exploit Public-Facing Application",
+      "tactic": "Initial Access"
+    },
+    {
+      "id": "T1059",
+      "name": "Command and Scripting Interpreter",
+      "tactic": "Execution"
+    },
+    {
+      "id": "T1210",
+      "name": "Exploitation of Remote Services",
+      "tactic": "Lateral Movement"
+    }
+  ],
+  "mitre_mitigations": [
+    {
+      "id": "M1051",
+      "name": "Update Software",
+      "description": "Applying the vendor patch is the most effective defense against this vulnerability.",
+      "domain": "enterprise"
+    },
+    {
+      "id": "M1021",
+      "name": "Restrict Web-Based Content",
+      "description": "Using a WAF to block malicious requests to the vulnerable endpoint can prevent exploitation.",
+      "domain": "enterprise"
+    },
+    {
+      "id": "M1048",
+      "name": "Application Isolation and Sandboxing",
+      "description": "Running the web application in a containerized or sandboxed environment limits the impact of a successful RCE.",
+      "domain": "enterprise"
+    },
+    {
+      "id": "M1050",
+      "name": "Exploit Protection",
+      "description": "General exploit protection mechanisms can sometimes disrupt gadget chains used in deserialization attacks.",
+      "domain": "enterprise"
+    }
+  ],
+  "d3fend_countermeasures": [],
+  "iocs": [],
+  "cyber_observables": [
+    {
+      "type": "url_pattern",
+      "value": "/ajax/render/contententry_editor",
+      "description": "The specific endpoint vulnerable to insecure deserialization. POST requests to this URL are highly suspicious.",
+      "context": "Web server logs, WAF logs, NIDS",
+      "confidence": "high"
+    },
+    {
+      "type": "string_pattern",
+      "value": "O:4:\"GuzzleHttp",
+      "description": "The start of a serialized object string often used in PHP deserialization gadget chains. Its presence in a POST body is a strong indicator of an attack.",
+      "context": "WAF/IDS signature, Log analysis",
+      "confidence": "high"
+    },
+    {
+      "type": "command_line_pattern",
+      "value": "www-data",
+      "description": "Monitoring for commands executed by the web server user ('www-data', 'apache', etc.) can detect post-exploitation activity.",
+      "context": "EDR, Process creation logs (Event ID 4688)",
+      "confidence": "medium"
+    }
+  ],
+  "tags": [
+    "vBulletin",
+    "RCE",
+    "PHP Deserialization",
+    "PoC",
+    "Zero-Day",
+    "Vulnerability"
+  ],
+  "extract_datetime": "2026-12-05T15:00:00.000Z",
+  "impact_scope": {
+    "geographic_scope": "global",
+    "industries_affected": [
+      "Technology",
+      "Media and Entertainment"
+    ],
+    "other_affected": [
+      "Online forum operators and users"
+    ]
+  },
+  "pub_date": "2026-12-05",
+  "reading_time_minutes": 5,
+  "createdAt": "2026-12-05T15:00:00.000Z",
+  "updatedAt": "2026-12-05T15:00:00.000Z"
+}

@@ -1,0 +1,93 @@
+title: Anomalous GitHub Bot Account Activity
+id: f1a2b3c4-d5e6-4a7b-8c9d-0e1f2a3b4c5d
+status: experimental
+description: Detects potentially suspicious modifications to a repository originating from a GitHub bot account, which could indicate a compromise similar to the HashiCorp supply chain attack.
+references:
+  - https://dealroom.co/news/180887-hashicorp-suspends-terraform-cloud-after-breach-days-after-keys-stolen/
+author: cyber.netsecops.io
+date: 2026-12-10
+tags:
+  - attack.t1078.001
+  - attack.t1195.001
+level: medium
+logsource:
+  product: github
+  category: audit
+detection:
+  selection:
+    actor|endswith: '[bot]'
+    action: 'git.push'
+  filter:
+    actor: 'dependabot[bot]'
+  condition: selection and not filter
+---
+title: Suspicious GitHub Actions Workflow Modification
+id: 1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d
+status: experimental
+description: Detects modifications to GitHub Actions workflow files. Changes to these files should be highly scrutinized as they can be altered to exfiltrate secrets, as seen in the HashiCorp supply chain attack.
+references:
+  - https://dealroom.co/news/180887-hashicorp-suspends-terraform-cloud-after-breach-days-after-keys-stolen/
+author: cyber.netsecops.io
+date: 2026-12-10
+tags:
+  - attack.t1195.001
+level: medium
+logsource:
+  category: file_event
+detection:
+  selection:
+    TargetFilename|contains: '.github/workflows/'
+    TargetFilename|endswith:
+      - '.yml'
+      - '.yaml'
+  condition: selection
+---
+title: Obfuscated Command Execution in CI/CD Pipeline
+id: 2b3c4d5e-6f7a-4b8c-9d0e-1f2a3b4c5d6e
+status: experimental
+description: Detects a common pattern of obfuscated command execution where a base64 encoded string is decoded and piped to a shell. This was a potential method used in the HashiCorp supply chain attack.
+references:
+  - https://dealroom.co/news/180887-hashicorp-suspends-terraform-cloud-after-breach-days-after-keys-stolen/
+author: cyber.netsecops.io
+date: 2026-12-10
+tags:
+  - attack.t1059.004
+  - attack.t1027
+level: high
+logsource:
+  category: process_creation
+  product: linux
+detection:
+  selection:
+    CommandLine|contains|all:
+      - 'echo'
+      - '|'
+      - 'base64 -d'
+      - 'sh'
+  condition: selection
+---
+title: Anomalous Egress from CI/CD Runner
+id: 3512fc9d-c24d-463d-aff5-6a242f650819
+status: experimental
+description: Monitors for network connections from known CI/CD runners to unusual or non-corporate IP addresses, which could indicate data exfiltration as seen in the HashiCorp attack. This rule requires customization with your environment's specific IP ranges.
+references:
+  - https://dealroom.co/news/180887-hashicorp-suspends-terraform-cloud-after-breach-days-after-keys-stolen/
+author: cyber.netsecops.io
+date: 2026-12-10
+tags:
+  - attack.t1552.006
+level: medium
+logsource:
+  category: network_connection
+detection:
+  selection:
+    SourceIp|cidr:
+      # Add known CI/CD runner IP ranges here
+      - '192.0.2.0/24'
+  filter:
+    DestinationIp|cidr:
+      # Add known corporate/allowed IP ranges here
+      - '10.0.0.0/8'
+      - '172.16.0.0/12'
+      - '192.168.0.0/16'
+  condition: selection and not filter

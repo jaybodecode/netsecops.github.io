@@ -1,0 +1,159 @@
+{
+  "_meta": {
+    "schema_version": "1.0",
+    "generator": "generate-stix-extraction.ts",
+    "model": "gemini-2.5-pro",
+    "extracted_at": "2026-12-17T01:07:46.517Z",
+    "article_slug": "vmware-issues-advisory-for-23-flaws-including-four-critical",
+    "article_date": "2026-12-16",
+    "token_usage": {
+      "input_tokens": 146591,
+      "output_tokens": 2690,
+      "cached_tokens": 137734,
+      "total_tokens": 149281,
+      "cache_hit": true,
+      "estimated_cost_usd": 0.055188
+    }
+  },
+  "report_name": "VMware Issues Advisory for 23 Flaws, Including Four Critical Bugs",
+  "threat_actors": [],
+  "attack_patterns": [],
+  "malware": [],
+  "tools": [],
+  "vulnerabilities": [
+    {
+      "name": "CVE-2026-123903",
+      "cve": "CVE-2026-123903",
+      "description": "A critical authentication bypass vulnerability in vCenter Server that allows a malicious actor with network access to gain administrative privileges.",
+      "aliases": [],
+      "cvss_score": 9.8,
+      "severity": "critical"
+    },
+    {
+      "name": "CVE-2026-123910",
+      "cve": "CVE-2026-123910",
+      "description": "A critical heap out-of-bounds write vulnerability in the I/O filter service of ESX hosts, allowing for remote code execution on the hypervisor.",
+      "aliases": [],
+      "cvss_score": 9.8,
+      "severity": "critical"
+    },
+    {
+      "name": "CVE-2026-123911",
+      "cve": "CVE-2026-123911",
+      "description": "A critical use-after-free vulnerability in the I/O filter service of ESX hosts, allowing for remote code execution on the hypervisor.",
+      "aliases": [],
+      "cvss_score": 9.8,
+      "severity": "critical"
+    },
+    {
+      "name": "CVE-2026-123912",
+      "cve": "CVE-2026-123912",
+      "description": "A critical guest escape vulnerability in VMware Workstation and Fusion that could allow malicious code in a guest VM to execute code on the host operating system.",
+      "aliases": [],
+      "severity": "critical"
+    }
+  ],
+  "campaigns": [],
+  "identities": [],
+  "locations": [],
+  "infrastructure": [],
+  "observables": [
+    {
+      "type": "file",
+      "name": "iofiltervpd"
+    }
+  ],
+  "indicators": [
+    {
+      "name": "VMware vCenter Access From External IP",
+      "indicator_types": [
+        "anomalous-activity"
+      ],
+      "stix_pattern": "",
+      "x_netsecio_sigma_rule": "",
+      "pattern": "title: VMware vCenter Access From External IP\nid: f1a2b3c4-d5e6-4a7b-8c9d-e0f1a2b3c4d5\nstatus: experimental\ndescription: Detects network traffic to the VMware vCenter management interface (port 443) from a non-internal IP address. vCenter should not be exposed to the internet.\nreferences:\n  - https://www.thelec.net/news/articleView.html?idxno=15959\nauthor: cyber.netsecops.io\ndate: 2026-11-28\ntags:\n  - attack.t1190\nlevel: high\nlogsource:\n  category: firewall\ndetection:\n  selection:\n    DestinationPort: 443\n  filter_internal:\n    SourceIp|cidr:\n      - 10.0.0.0/8\n      - 172.16.0.0/12\n      - 192.168.0.0/16\n      - 127.0.0.0/8\n      - '::1/128'\n      - 'fe80::/10'\n  condition: selection and not filter_internal",
+      "description": "Detects network access to VMware vCenter from the internet, which is highly suspicious and could be a precursor to exploiting CVE-2026-123903."
+    },
+    {
+      "name": "VMware ESXi I/O Filter Service Anomaly",
+      "indicator_types": [
+        "anomalous-activity"
+      ],
+      "stix_pattern": "",
+      "x_netsecio_sigma_rule": "",
+      "pattern": "title: VMware ESXi I/O Filter Service Anomaly\nid: g2b3c4d5-e6f7-4b8c-9d0e-f1a2b3c4d5e6\nstatus: experimental\ndescription: Monitors for log entries indicating a crash or unexpected restart of the iofiltervpd service on VMware ESXi hosts, which could indicate exploitation of CVE-2026-123910 or CVE-2026-123911.\nreferences:\n  - https://www.thelec.net/news/articleView.html?idxno=15959\nauthor: cyber.netsecops.io\ndate: 2026-11-28\ntags:\n  - attack.t1068\nlevel: medium\nlogsource:\n  product: vmware\n  service: hostd\ndetection:\n  keywords:\n    - 'iofiltervpd'\n    - 'crashed'\n    - 'panic'\n  condition: all of keywords",
+      "description": "Detects logs indicating a crash or restart of the ESXi I/O filter service, a potential sign of exploitation attempts against CVE-2026-123910 or CVE-2026-123911."
+    },
+    {
+      "name": "Suspicious Child Process of VMware VM Process",
+      "indicator_types": [
+        "malicious-activity"
+      ],
+      "stix_pattern": "",
+      "x_netsecio_sigma_rule": "",
+      "pattern": "title: Suspicious Child Process of VMware VM Process\nid: h3c4d5e6-f7a8-4c9d-0e1f-2a3b4c5d6e7f\nstatus: experimental\ndescription: Detects suspicious child processes spawned by a VMware VM process (vmx.exe), which could indicate a guest-to-host escape (CVE-2026-123912).\nreferences:\n  - https://www.thelec.net/news/articleView.html?idxno=15959\nauthor: cyber.netsecops.io\ndate: 2026-11-28\ntags:\n  - attack.t1611\nlevel: high\nlogsource:\n  category: process_creation\n  product: windows\ndetection:\n  selection:\n    ParentImage|endswith: '\\vmx.exe'\n    Image|endswith:\n      - '\\cmd.exe'\n      - '\\powershell.exe'\n      - '\\pwsh.exe'\n      - '\\cscript.exe'\n      - '\\wscript.exe'\n      - '\\rundll32.exe'\n      - '\\mshta.exe'\n  condition: selection",
+      "description": "Detects when a VMware virtual machine process (vmx.exe) spawns a command shell or other LOLBin, which could indicate a successful guest escape via CVE-2026-123912."
+    },
+    {
+      "name": "VMware I/O Filter Service Process Execution",
+      "indicator_types": [
+        "anomalous-activity"
+      ],
+      "stix_pattern": "[file:name = 'iofiltervpd']",
+      "x_netsecio_sigma_rule": "title: VMware I/O Filter Service Process Execution\nid: i4d5e6f7-a8b9-4d0e-1f2a-3b4c5d6e7f8a\nstatus: experimental\ndescription: Detects the execution of the VMware I/O filter service process (iofiltervpd). This rule is intended for monitoring and hunting for anomalies related to this service, which is affected by CVE-2026-123910 and CVE-2026-123911.\nreferences:\n  - https://www.thelec.net/news/articleView.html?idxno=15959\nauthor: cyber.netsecops.io\ndate: 2026-11-28\ntags:\n  - attack.t1068\nlevel: informational\nlogsource:\n  category: process_creation\ndetection:\n  selection:\n    Image|endswith: 'iofiltervpd'\n  condition: selection",
+      "pattern": "",
+      "description": "Detects execution of the 'iofiltervpd' process, which is related to the I/O filter service vulnerable in CVE-2026-123910 and CVE-2026-123911."
+    }
+  ],
+  "relationships": [
+    {
+      "source_name": "VMware I/O Filter Service Process Execution",
+      "source_type": "indicator",
+      "relationship_type": "based-on",
+      "target_name": "iofiltervpd",
+      "target_type": "file"
+    },
+    {
+      "source_name": "VMware vCenter Access From External IP",
+      "source_type": "indicator",
+      "relationship_type": "indicates",
+      "target_name": "CVE-2026-123903",
+      "target_type": "vulnerability"
+    },
+    {
+      "source_name": "VMware ESXi I/O Filter Service Anomaly",
+      "source_type": "indicator",
+      "relationship_type": "indicates",
+      "target_name": "CVE-2026-123910",
+      "target_type": "vulnerability"
+    },
+    {
+      "source_name": "VMware ESXi I/O Filter Service Anomaly",
+      "source_type": "indicator",
+      "relationship_type": "indicates",
+      "target_name": "CVE-2026-123911",
+      "target_type": "vulnerability"
+    },
+    {
+      "source_name": "Suspicious Child Process of VMware VM Process",
+      "source_type": "indicator",
+      "relationship_type": "indicates",
+      "target_name": "CVE-2026-123912",
+      "target_type": "vulnerability"
+    },
+    {
+      "source_name": "VMware I/O Filter Service Process Execution",
+      "source_type": "indicator",
+      "relationship_type": "indicates",
+      "target_name": "CVE-2026-123910",
+      "target_type": "vulnerability"
+    },
+    {
+      "source_name": "VMware I/O Filter Service Process Execution",
+      "source_type": "indicator",
+      "relationship_type": "indicates",
+      "target_name": "CVE-2026-123911",
+      "target_type": "vulnerability"
+    }
+  ]
+}

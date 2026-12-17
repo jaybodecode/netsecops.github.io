@@ -1,0 +1,78 @@
+title: Anomalous Large Database Query For All Records
+id: 2b8a1c9e-7d4f-4e8a-9b1c-0a9d8e7f6a5b
+status: experimental
+description: Detects database queries that may indicate an attempt to dump entire customer tables, as suggested in hunting hints for large-scale data breaches.
+author: cyber.netsecops.io
+date: 2026-12-14
+references:
+  - https://www.mafurad.com/blog/consumer-data-breaches-december-2026-500-million-records-20261213
+level: medium
+logsource:
+  category: database
+detection:
+  selection:
+    query|contains:
+      - 'SELECT * FROM users'
+      - 'SELECT * FROM customers'
+      - 'SELECT * FROM accounts'
+  filter_legit:
+    user:
+      - 'backup_user'
+      - 'reporting_service'
+  condition: selection and not filter_legit
+---
+title: Anomalous Outbound Data Transfer from Database Server
+id: 8c3d5e7f-1a9b-4c8d-9e2f-6a5b4c3d2e1f
+status: experimental
+description: Detects sustained, large outbound data transfers from database servers to external IP addresses, which is a primary indicator of data exfiltration.
+author: cyber.netsecops.io
+date: 2026-12-14
+references:
+  - https://www.mafurad.com/blog/consumer-data-breaches-december-2026-500-million-records-20261213
+level: high
+logsource:
+  category: network_connection
+  product: windows
+detection:
+  selection:
+    SourceIp: '10.1.1.0/24' # Placeholder for internal database server IP range
+    SentBytes|gt: 10000000 # 10 MB
+  condition: selection
+---
+title: Anomalous API Data Export Activity
+id: f1a2b3c4-d5e6-4f7a-8b9c-0d1e2f3a4b5c
+status: experimental
+description: Detects high volume of requests to data export APIs, or access from unusual user agents or IP ranges.
+author: cyber.netsecops.io
+date: 2026-12-14
+references:
+  - https://www.mafurad.com/blog/consumer-data-breaches-december-2026-500-million-records-20261213
+level: medium
+logsource:
+  category: webserver
+detection:
+  selection:
+    cs-uri-stem|contains: '/api/v1/users/export'
+  filter_known_locations:
+    c-ip:
+      - '192.0.2.0/24' # Placeholder for known good IP ranges
+  condition: selection and not filter_known_locations
+---
+title: AWS S3 Bucket Public Access Granted
+id: 4d5e6f7a-8b9c-4d1e-8f3a-4b5c6d7e8f9a
+status: experimental
+description: Detects when public access is granted to an S3 bucket, which can be a precursor to or part of a data breach.
+author: cyber.netsecops.io
+date: 2026-12-14
+references:
+  - https://www.mafurad.com/blog/consumer-data-breaches-december-2026-500-million-records-20261213
+level: high
+logsource:
+  product: aws
+  service: cloudtrail
+detection:
+  selection:
+    eventName: 'PutBucketPublicAccessBlock'
+    requestParameters.publicAccessBlockConfiguration.blockPublicAcls: false
+    requestParameters.publicAccessBlockConfiguration.blockPublicPolicy: false
+  condition: selection

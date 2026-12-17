@@ -1,0 +1,182 @@
+{
+  "id": "0e335c6f-f3ea-4ea1-b7d5-ffd8d7e9d527",
+  "slug": "todoist-data-breach-exposes-information-of-6-percent-of-users",
+  "headline": "Todoist Data Breach Exposes Data of 6% of Users, Including Emails and Hashes",
+  "title": "Todoist Discloses Data Breach Affecting 6% of Users",
+  "summary": "Productivity app Todoist has disclosed a data breach that occurred between November 22-23, 2026, affecting approximately 6% of its users. An attacker used a stolen developer credential to escalate privileges within Todoist's cloud infrastructure and exfiltrate a file containing user email addresses and legacy salted SHA-1 password hashes. A smaller number of users had API and integration tokens stolen, and the attacker specifically searched some accounts for private keys and other credentials.",
+  "full_report": "## Executive Summary\n\n**[Todoist](https://todoist.com/)**, a popular task management application, announced on November 26, 2026, that it had suffered a data breach impacting approximately 6% of its user base. The incident, which took place from November 22-23, involved an attacker gaining access to the company's production systems using a stolen developer credential. The threat actor escalated privileges, accessed the company's cloud infrastructure, and downloaded a file containing user data. The exposed information includes email addresses and salted SHA-1 password hashes for a legacy group of users. For a small subset, more sensitive data like API tokens were stolen, and the attacker actively searched for credentials within user tasks. Todoist has since secured the attack paths and is forcing password resets for affected accounts.\n\n---\n\n## Threat Overview\n\nThe attack began with the compromise of a credential for Todoist's version control system. The attacker used this access to modify automated workflows, which in turn allowed them to obtain additional credentials and take over an employee's work account. This provided access to the company's cloud infrastructure. While Todoist has not confirmed the origin of the initial credential theft, they suspect an employee device was compromised.\n\nOn November 23, the attacker exfiltrated a file containing account information for 6% of users. This data included:\n*   Email addresses\n*   Account creation dates\n*   Salted SHA-1 password hashes for early users (a method discontinued by Todoist over a decade ago)\n\nFor a much smaller number of users, the impact was more direct:\n*   **0.003% of users:** Todoist API tokens and Slack integration tokens were stolen.\n*   **0.001% of users:** The attacker ran targeted queries against their accounts, searching for keywords like `private key` and `seed phrase` within tasks and comments.\n*   A small number of users of the Todoist for Outlook integration had email subjects and message previews accessed.\n\nTodoist detected the intrusion on November 23 after an unexpected administrator account was flagged by security monitoring.\n\n---\n\n## Technical Analysis\n\nThe attacker demonstrated a multi-step approach to escalate privileges and access target data:\n\n1.  **Initial Access:** The attacker obtained a developer credential for the version control system, likely through malware or phishing ([`T1552 - Unsecured Credentials`](https://attack.mitre.org/techniques/T1552/)).\n2.  **Privilege Escalation & Defense Evasion:** By modifying automated CI/CD workflows, the attacker obtained higher-privilege credentials ([`T1098.004 - Manipulate Account: Web Credentials`](https://attack.mitre.org/techniques/T1098/004/)). This allowed them to pivot and take over an employee's work account, granting access to the cloud environment ([`T1078.004 - Cloud Accounts`](https://attack.mitre.org/techniques/T1078/004/)).\n3.  **Discovery:** The attacker read the company's source code to understand the application architecture and identify data stores.\n4.  **Collection & Exfiltration:** The attacker exfiltrated a file containing bulk user data ([`T1530 - Data from Cloud Storage Object`](https://attack.mitre.org/techniques/T1530/)) and performed targeted queries against the production database for specific high-value keywords ([`T1580 - Cloud Infrastructure Discovery`](https://attack.mitre.org/techniques/T1580/)).\n\nThe theft of legacy SHA-1 hashes, while salted, is still a concern as SHA-1 is considered cryptographically broken and susceptible to offline cracking.\n\n---\n\n## Impact Assessment\n\nWhile the breach affected a fraction of Todoist's total user base, the impact is significant:\n\n*   **Credential Stuffing Risk:** The leaked email addresses and password hashes can be used in credential stuffing attacks against other services, assuming users reused passwords.\n*   **Targeted Attacks:** The theft of API and Slack integration tokens allows for direct, authenticated attacks against the affected users' accounts and connected services.\n*   **Privacy Invasion:** The targeted search for private keys and seed phrases within user-generated content is a severe violation of privacy and indicates a sophisticated attacker aiming to steal valuable digital assets like cryptocurrency.\n*   **Loss of Trust:** The incident may damage user trust in the platform's ability to secure their personal and potentially sensitive task information.\n\n---\n\n## IOCs — Directly from Articles\n\nNo specific Indicators of Compromise (IOCs) were mentioned in the source articles.\n\n---\n\n## Cyber Observables — Hunting Hints\n\nSecurity teams can hunt for similar attack patterns by looking for:\n\n| Type | Value | Description | Context |\n|---|---|---|---|\n| `log_source` | Version Control System (VCS) Audit Logs | Monitor for modifications to CI/CD pipeline files (`.yml`, `.json`) by unusual users or from untrusted IPs. | GitHub/GitLab Audit Logs |\n| `user_account_pattern` | Unexpected administrator account creation | Creation of new admin-level accounts in cloud environments outside of change control. | Cloud IAM Logs (e.g., AWS CloudTrail) |\n| `command_line_pattern` | Database queries with sensitive keywords (`'private key'`, `'password'`, `'seed'`) | Monitoring database query logs for searches targeting user-generated content for credentials. | Database Audit Logs |\n\n---\n\n## Detection & Response\n\nTodoist's detection of an unexpected administrator account was a key part of their response.\n\n*   **Detection:** Implement robust alerting for the creation of new privileged accounts in all production environments. Use canaries or honeypots within databases to detect unauthorized scanning or querying of sensitive tables.\n*   **Response:** Todoist's response followed best practices: blocking attack paths, revoking all exposed credentials (API tokens, passwords, sessions), and proactively communicating with affected users.\n\n---\n\n## Mitigation\n\n*   **Credential Management ([M1026 - Privileged Account Management](https://attack.mitre.org/mitigations/M1026/)):** Enforce strong MFA for all developer and administrative accounts. Avoid long-lived credentials for automated systems; use short-lived tokens where possible.\n*   **Deprecate Weak Cryptography ([M1027 - Password Policies](https://attack.mitre.org/mitigations/M1027/)):** Regularly review and upgrade password hashing algorithms. Migrate all users to a modern, strong hashing algorithm like Argon2 or bcrypt. Todoist had already done this but had not forced a reset for legacy hashes.\n*   **Data Minimization:** Avoid storing sensitive information like API tokens in a way that can be accessed in bulk. Encrypt sensitive data at rest with strong access controls.\n*   **Least Privilege in CI/CD:** Ensure that CI/CD pipelines have the minimum necessary permissions to perform their tasks and cannot be easily manipulated to escalate privileges into production environments.",
+  "twitter_post": "Todoist discloses data breach affecting 6% of users. An attacker stole a dev credential, accessed production systems, and exfiltrated emails, legacy password hashes, and some API tokens. #DataBreach #Todoist #CyberSecurity",
+  "meta_description": "Productivity app Todoist confirms a data breach where an attacker accessed production systems, stealing data from 6% of users, including emails and legacy password hashes.",
+  "category": [
+    "Data Breach",
+    "Cloud Security"
+  ],
+  "severity": "medium",
+  "entities": [
+    {
+      "name": "Todoist",
+      "type": "company",
+      "url": "https://todoist.com/"
+    },
+    {
+      "name": "Doist",
+      "type": "company"
+    },
+    {
+      "name": "Slack",
+      "type": "product"
+    },
+    {
+      "name": "Outlook",
+      "type": "product"
+    }
+  ],
+  "cves": [],
+  "sources": [
+    {
+      "url": "https://www.todoist.com/help/todoist/get-started/security-incident-in-november-2026-cG0EIACNU",
+      "title": "November 2026 Security Incident",
+      "friendly_name": "Todoist",
+      "website": "todoist.com",
+      "date": "2026-11-26"
+    },
+    {
+      "url": "https://www.techradar.com/pro/security/todoist-confirms-data-breach-says-6-percent-of-customers-details-were-stolen-including-email-ids-and-account-info",
+      "title": "Todoist confirms data breach — says 6% of customers' details were stolen",
+      "friendly_name": "TechRadar",
+      "website": "techradar.com",
+      "date": "2026-11-26"
+    },
+    {
+      "url": "https://techcrunch.com/2026/11/25/todoist-confirms-6-of-customers-details-were-stolen-in-data-breach/",
+      "title": "Todoist confirms 6% of customers’ details were stolen in data breach",
+      "friendly_name": "TechCrunch",
+      "website": "techcrunch.com",
+      "date": "2026-11-26"
+    },
+    {
+      "url": "https://gbhackers.com/todoist-data-breach/",
+      "title": "Todoist Discloses Data Breach After Production Systems Compromised",
+      "friendly_name": "GBHackers on Security",
+      "website": "gbhackers.com",
+      "date": "2026-11-27"
+    },
+    {
+      "url": "https://www.gblock.app/articles/todoist-data-breach-6-percent-customers-2026",
+      "title": "Todoist breach: stolen keys and a hunt for customer secrets",
+      "friendly_name": "GBlock",
+      "website": "gblock.app",
+      "date": "2026-11-27"
+    }
+  ],
+  "events": [
+    {
+      "datetime": "2026-11-22",
+      "summary": "Attacker gains initial access to Todoist's version control system."
+    },
+    {
+      "datetime": "2026-11-23",
+      "summary": "Attacker escalates privileges, exfiltrates user data, and is detected by Todoist's security monitoring."
+    },
+    {
+      "datetime": "2026-11-26",
+      "summary": "Todoist publicly discloses the data breach."
+    }
+  ],
+  "mitre_techniques": [
+    {
+      "id": "T1552",
+      "name": "Unsecured Credentials",
+      "tactic": "Credential Access"
+    },
+    {
+      "id": "T1098.004",
+      "name": "Manipulate Account: Web Credentials",
+      "tactic": "Privilege Escalation"
+    },
+    {
+      "id": "T1078.004",
+      "name": "Cloud Accounts",
+      "tactic": "Defense Evasion"
+    },
+    {
+      "id": "T1530",
+      "name": "Data from Cloud Storage Object",
+      "tactic": "Collection"
+    }
+  ],
+  "mitre_mitigations": [
+    {
+      "id": "M1026",
+      "name": "Privileged Account Management",
+      "description": "Enforce strong MFA and least privilege for developer and administrative accounts. Use short-lived, scoped tokens for automated systems.",
+      "domain": "enterprise"
+    },
+    {
+      "id": "M1027",
+      "name": "Password Policies",
+      "description": "Regularly review and upgrade password hashing algorithms to modern standards like Argon2 or bcrypt, and enforce resets to migrate legacy hashes.",
+      "domain": "enterprise"
+    },
+    {
+      "id": "M1041",
+      "name": "Encrypt Sensitive Information",
+      "description": "Encrypt sensitive data at rest, such as API tokens, with strong access controls to prevent bulk exfiltration.",
+      "domain": "enterprise"
+    },
+    {
+      "id": "M1048",
+      "name": "Application Isolation and Sandboxing",
+      "description": "Isolate CI/CD environments from production systems to prevent a compromise in one from easily pivoting to the other.",
+      "domain": "enterprise"
+    }
+  ],
+  "d3fend_countermeasures": [],
+  "iocs": [],
+  "cyber_observables": [
+    {
+      "type": "log_source",
+      "value": "Version Control System (VCS) Audit Logs",
+      "description": "Monitor for modifications to CI/CD pipeline configuration files from unusual users or from untrusted IP addresses.",
+      "context": "GitHub/GitLab Audit Logs, SIEM",
+      "confidence": "high"
+    },
+    {
+      "type": "user_account_pattern",
+      "value": "Unexpected administrator account creation",
+      "description": "Creation of new admin-level accounts in cloud environments outside of standard change control processes can indicate privilege escalation.",
+      "context": "Cloud IAM Logs (e.g., AWS CloudTrail, Azure AD)",
+      "confidence": "high"
+    },
+    {
+      "type": "command_line_pattern",
+      "value": "SELECT * FROM comments WHERE text LIKE '%private key%';",
+      "description": "Database queries that search user-generated content for sensitive keywords like 'private key', 'password', or 'seed phrase'.",
+      "context": "Database Audit Logs, Database Activity Monitoring tools",
+      "confidence": "high"
+    }
+  ],
+  "tags": [
+    "data breach",
+    "password hash",
+    "API token",
+    "cloud infrastructure",
+    "privilege escalation",
+    "SHA-1"
+  ],
+  "extract_datetime": "2026-11-27T15:00:00.000Z",
+  "impact_scope": {
+    "geographic_scope": "global",
+    "companies_affected": [
+      "Todoist"
+    ],
+    "industries_affected": [
+      "Technology"
+    ],
+    "people_affected_estimate": "6% of users"
+  },
+  "pub_date": "2026-11-27",
+  "reading_time_minutes": 5,
+  "createdAt": "2026-11-27T15:00:00.000Z",
+  "updatedAt": "2026-11-27T15:00:00.000Z"
+}

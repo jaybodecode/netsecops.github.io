@@ -1,0 +1,29 @@
+# VMware Critical Flaws, US Air Force Breach Update, AI Attacks Confirmed
+
+**Published:** 2026-11-28 | **Articles:** 5
+
+**Critical Vulnerabilities and Infrastructure Breaches:**
+
+*   **[UPDATE] Critical Auth Bypass Flaw (CVE-2026-123903) Hits VMware vCenter:** VMware's VMSA-2026-0011 advisory has been updated to include CVE-2026-123903, a critical authentication bypass flaw in vCenter. The update also addresses 22 other vulnerabilities, including three additional critical flaws: CVE-2026-123910 and CVE-2026-123911 (remote code execution in ESXi's I/O filter service) and CVE-2026-123912 (guest escape in Workstation and Fusion). These findings necessitate immediate patching across affected VMware products.
+*   **[UPDATE] U.S. Air Force Cloud One Platform Breached, Sensitive Military Data at Risk:** New reports on the U.S. Air Force Cloud One breach suggest a potentially less severe impact than initially feared, with some officials downplaying the incident. The White House's National Security Council is now involved in the investigation to determine the full scope and implications of the intrusion, which was discovered during a systems upgrade.
+*   **[UPDATE] Switzerland Confirms Autonomous AI Agents Breached Critical Infrastructure:** The Swiss NCSC has confirmed the first successful AI-agent-assisted cyberattacks, which exploited basic security weaknesses like default passwords and unpatched vulnerabilities. The attacks were characterized by speed and scale rather than novel techniques. Detection strategies include monitoring for extremely high connection rates and identical commands across multiple hosts, with honeypots also suggested.
+
+**New Incidents and Ransomware Activity:**
+
+*   **[NEW] UK's Department for Work and Pensions Confirms Cyber-Attack:** The UK's Department for Work and Pensions (DWP) confirmed a cyber-attack after detecting unusual activity on November 26, 2026. Public-facing online services, including state pension and benefits portals, were taken offline as a precaution. The DWP is investigating with the NCSC and has stated there is no evidence of personal data compromise.
+*   **[NEW] FYE Retailer Hit by ANUBIS Ransomware in Wave of Attacks:** FYE Inc. was listed as a victim of the ANUBIS ransomware group on November 27, 2026. This disclosure was part of a broader wave of publicly reported breaches on the same day, with multiple threat actors claiming attacks across various industries, highlighting the ongoing prevalence of ransomware campaigns.
+
+## Articles in this publication
+- [Critical Auth Bypass Flaw (CVE-2026-123903) Hits VMware vCenter](https://cyber.netsecops.io/articles/critical-vmware-vcenter-authentication-bypass-vulnerability-cve-2026-123903/) (critical)
+  Broadcom has released patches for a critical authentication bypass vulnerability (CVE-2026-123903) in VMware vCenter Server. The flaw, rated 9.8 on the CVSS scale, resides in the VMware Directory Service (vmdir) and could allow a remote, unauthenticated attacker to gain administrative access to the vCenter management layer. While there is no evidence of active exploitation yet, the disclosure follows a recently exploited zero-day in the same component, making immediate patching a top priority.
+- [U.S. Air Force Cloud One Platform Breached, Sensitive Military Data at Risk](https://cyber.netsecops.io/articles/us-air-force-cloud-one-platform-breached-by-hackers/) (critical)
+  The U.S. Air Force's primary cloud computing platform, Cloud One, has suffered a major security breach discovered in November 2026. Attackers reportedly exploited a software vulnerability to access the system's control plane, creating a significant national security risk and potentially exposing sensitive tactical, personnel, and logistics data. The Air Force has paused migrations and revoked administrator privileges while U.S. Cyber Command investigates the full scope of the intrusion.
+- [Switzerland Confirms Autonomous AI Agents Breached Critical Infrastructure](https://cyber.netsecops.io/articles/switzerland-confirms-first-ai-agent-cyberattacks-on-critical-infrastructure/) (critical)
+  Switzerland's National Cyber Security Centre (NCSC) has confirmed the country's first cyberattacks executed by autonomous AI agents. The agency reported that four out of five such attacks were successful, compromising organizations that include operators of critical infrastructure like electricity and water suppliers. These 'agentic offensive frameworks' can independently find and exploit vulnerabilities at machine speed, drastically reducing defenders' response times and signaling a major shift in the threat landscape.
+- [UK's Department for Work and Pensions Confirms Cyber-Attack](https://cyber.netsecops.io/articles/uk-department-for-work-and-pensions-confirms-cyber-attack/) (high)
+  The United Kingdom's Department for Work and Pensions (DWP) confirmed it was the target of a cyber-attack after detecting unusual activity on Thursday, November 26, 2026. As a precautionary measure, the department took several public-facing online services offline, including portals for state pensions and benefits. The DWP is working with the NCSC to investigate and has stated there is no evidence that personal data was compromised.
+- [FYE Retailer Hit by ANUBIS Ransomware in Wave of Attacks](https://cyber.netsecops.io/articles/fye-retailer-hit-by-anubis-ransomware-in-wave-of-attacks/) (high)
+  The specialty entertainment retailer FYE Inc. was listed as a victim of the ANUBIS ransomware group on November 27, 2026. The disclosure was part of a larger wave of publicly reported breaches on the same day, with various threat actors including Aur0ra, Rhysida, and OROVA claiming attacks on a diverse range of companies across multiple industries, highlighting the persistent and widespread nature of ransomware campaigns.
+
+---
+Source: https://cyber.netsecops.io/publications/daily-threat-publications-2026-11-28/

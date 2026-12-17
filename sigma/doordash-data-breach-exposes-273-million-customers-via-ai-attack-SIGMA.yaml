@@ -1,0 +1,66 @@
+title: Anomalous API User Data Access
+id: 2a9b3c1d-e8f0-4a1b-9c2d-3e4f5a6b7c8d
+status: experimental
+description: Detects high-volume, repetitive requests to API endpoints that return user data, potentially indicating automated collection activity as seen in the DoorDash breach.
+references:
+  - https://techcrunch.com/2026/12/07/doordash-data-breach-leaks-over-273m-users-addresses/
+author: cyber.netsecops.io
+date: 2026-12-07
+tags:
+  - attack.t1119
+level: medium
+logsource:
+  category: proxy
+detection:
+  selection:
+    c-uri-stem|startswith: '/v1/users/'
+    sc-status: 200
+  condition: selection | count() by c-ip > 1000
+---
+title: Suspicious Scanning User-Agents on API Endpoints
+id: 8d7c6b5a-4f3e-4d2c-b1a0-9e8f7d6c5b4a
+status: experimental
+description: Detects user agent strings associated with common security scanning tools or Python libraries accessing sensitive API endpoints, which could indicate automated reconnaissance.
+references:
+  - https://techcrunch.com/2026/12/07/doordash-data-breach-leaks-over-273m-users-addresses/
+author: cyber.netsecops.io
+date: 2026-12-07
+tags:
+  - attack.t1595
+level: medium
+logsource:
+  category: proxy
+detection:
+  selection:
+    c-useragent|contains:
+      - 'python-requests'
+      - 'httpx'
+      - 'sqlmap'
+      - 'nmap'
+      - 'nuclei'
+  condition: selection
+---
+title: Anomalous Egress Data Transfer from Production Database
+id: 1e2f3a4b-5c6d-4e7f-8a9b-0c1d2e3f4a5b
+status: experimental
+description: Detects large, unexpected data transfers from production databases to unknown external IP addresses, which could indicate data exfiltration.
+references:
+  - https://techcrunch.com/2026/12/07/doordash-data-breach-leaks-over-273m-users-addresses/
+author: cyber.netsecops.io
+date: 2026-12-07
+tags:
+  - attack.t1020
+level: high
+logsource:
+  category: firewall
+detection:
+  selection:
+    src_ip: 
+      - '10.1.1.5' # Placeholder for production DB IP range
+    action: 'allow'
+  filter_internal:
+    dst_ip|cidr:
+      - '10.0.0.0/8'
+      - '172.16.0.0/12'
+      - '192.168.0.0/16'
+  condition: selection and not filter_internal | sc-bytes > 100000000

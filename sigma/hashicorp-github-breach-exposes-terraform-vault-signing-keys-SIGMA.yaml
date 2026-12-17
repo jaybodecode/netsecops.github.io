@@ -1,0 +1,65 @@
+title: CI/CD Secret Exfiltration via Environment Variable Dumping
+id: 2a1b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d
+status: experimental
+description: Detects attempts to dump environment variables and encode them, a common TTP for exfiltrating secrets from CI/CD runners, as seen in the HashiCorp breach.
+references:
+  - https://orca.security/resources/blog/hashicorp-github-breach-reportedly-exposes-production-signing-keys-threatening-terraform-and-vault-supply-chain/
+author: cyber.netsecops.io
+date: 2026-12-08
+tags:
+  - attack.t1552
+  - attack.t1132.001
+level: high
+logsource:
+  category: process_creation
+  product: linux
+detection:
+  selection_cmd:
+    CommandLine|contains:
+      - 'env | base64'
+      - 'printenv | base64'
+      - 'env | xxd'
+      - 'printenv | xxd'
+  condition: selection_cmd
+---
+title: Suspicious Push from Compromised HashiCorp Bot Account
+id: 07fdaddb-43b6-4f12-bad2-7d8f95b39a59
+status: experimental
+description: Detects activity in GitHub audit logs related to code pushes from the two bot accounts compromised in the HashiCorp breach.
+references:
+  - https://www.bleepingcomputer.com/news/security/hashicorp-github-breach-exposes-keys-used-to-publish-software/
+author: cyber.netsecops.io
+date: 2026-12-08
+tags:
+  - attack.t1078
+level: critical
+logsource:
+  category: application
+detection:
+  selection:
+    keywords:
+      - 'actor:hc-github-team-secure-vault-core'
+      - 'actor:hashibot-web'
+  filter:
+    keywords:
+      - 'event:repo.push'
+      - 'event:workflow_dispatch'
+  condition: selection and filter
+---
+title: Suspicious Modification of GitHub Workflow Files
+id: ff42d33b-0d11-4272-9756-4f025ea625fb
+status: experimental
+description: Detects modification of GitHub Actions workflow files, which could indicate malicious code injection into a CI/CD pipeline.
+references:
+  - https://www.infosecurity-magazine.com/news/hashicorp-ci-breach-signing-keys/
+author: cyber.netsecops.io
+date: 2026-12-08
+tags:
+  - attack.t1195.002
+level: medium
+logsource:
+  category: file_event
+detection:
+  selection:
+    TargetFilename|contains: '.github/workflows/'
+  condition: selection

@@ -1,0 +1,181 @@
+{
+  "id": "d27251d8-82f0-446d-815a-6ec21dd56dbe",
+  "slug": "systemkiller-tool-lets-emperador-ransomware-disable-edr-products",
+  "headline": "Emperador Ransomware Uses 'SystemKiller' Tool to Disable EDR Products",
+  "title": "Emperador's 'SystemKiller' Disables Security via BYOVD Attack",
+  "summary": "The Emperador ransomware group is deploying a sophisticated kernel-level tool named 'SystemKiller' to neutralize endpoint security solutions before encryption. The tool uses a 'Bring Your Own Vulnerable Driver' (BYOVD) technique, leveraging a legitimate, Microsoft-signed driver to gain kernel privileges. It can terminate processes associated with 30 different security vendors, including CrowdStrike, SentinelOne, and Microsoft Defender, effectively blinding defenses and enabling the ransomware to execute unimpeded.",
+  "full_report": "## Executive Summary\nSecurity researchers have identified a sophisticated defense evasion tool named **SystemKiller** being used by the **[Emperador](https://malpedia.caad.fkie.fraunhofer.de/actor/emperador)** ransomware group. This tool is a critical component of their attack chain, designed to systematically disable endpoint security products before the ransomware payload is executed. SystemKiller employs a 'Bring Your Own Vulnerable Driver' (BYOVD) technique, abusing a legitimate, **[Microsoft](https://www.microsoft.com/security)**-signed driver to gain kernel-level privileges. This allows it to terminate processes and services from at least 30 different security vendors, rendering Endpoint Detection and Response (EDR) and antivirus solutions ineffective. The use of such a tool represents a significant tactical advancement for ransomware groups, highlighting the challenge of defending against attackers who can operate with kernel-level permissions.\n\n## Threat Overview\nSystemKiller was observed in a December 2026 attack against a financial services company and a high-tech manufacturer, and is believed to be part of the toolkit used in the high-profile attack against **[Nestlé](https://www.nestle.com/)**. The tool's primary function is to create a window of opportunity for the ransomware to execute without interference. By disabling security software, attackers can freely perform subsequent actions like deleting backups, exfiltrating data, and encrypting files across the network.\n\n## Technical Analysis\nSystemKiller's effectiveness stems from its use of the BYOVD technique, which allows it to bypass user-mode security controls and operate with the highest level of system privilege.\n\n- **BYOVD Technique**: The tool brings a legitimate and vulnerable driver, `KSLDriver.sys`, which is signed by Microsoft. This driver is known to have vulnerabilities that can be exploited to run arbitrary code in the kernel. Abusing a signed driver makes it difficult for security products to block it without causing collateral damage to legitimate applications that might use it. This is a form of Masquerading ([`T1036.005 - Masquerade Task or Service`](https://attack.mitre.org/techniques/T1036/005/)).\n\n- **Kernel-Level Privilege Escalation**: By exploiting the vulnerable driver, SystemKiller elevates its privileges to the kernel level ([`T1068 - Exploitation for Privilege Escalation`](https://attack.mitre.org/techniques/T1068/)).\n\n- **Impairing Defenses**: Once running with kernel privileges, the tool systematically terminates security-related processes and services. It targets a hardcoded list of 1,210 hashed process names belonging to products from 30 vendors, including major EDRs like **[CrowdStrike](https://www.crowdstrike.com/)**, **[SentinelOne](https://www.sentinelone.com/)**, and **[Microsoft Defender](https://www.microsoft.com/en-us/security/business/endpoint-security/microsoft-defender-endpoint)**. This action directly maps to [`T1562.001 - Impair Defenses: Disable or Modify Tools`](https://attack.mitre.org/techniques/T1562/001/).\n\n- **Persistence of Evasion**: To ensure defenses stay down, the tool is configured to re-run its termination logic every five seconds, preventing security services from automatically restarting.\n\nResearchers at **[Symantec](https://www.symantec.com)** also noted that the scripts used by Emperador appear to be developed with AI assistance, suggesting the group is leveraging modern tools to enhance and accelerate their malware development.\n\n## Impact Assessment\nThe use of a tool like SystemKiller dramatically increases the likelihood of a successful ransomware attack. By neutralizing EDR and antivirus, the attackers remove the primary layer of defense that would normally detect and block the encryption process. This leads to:\n- **Higher Success Rate**: Ransomware deployment is more likely to succeed and encrypt a larger portion of the environment.\n- **Delayed Detection**: Defenders are blinded to the attack, prolonging the attacker's dwell time and making it harder to determine the scope of the compromise.\n- **Increased Damage**: With defenses down, attackers can more easily disable backups and other recovery mechanisms, making restoration more difficult and increasing the pressure to pay the ransom.\n\nThis tactic shifts the defensive focus from relying solely on endpoint protection to requiring robust network-level controls, such as network segmentation and egress filtering, to contain threats that successfully bypass endpoint agents.\n\n## IOCs — Directly from Articles\nNo specific Indicators of Compromise (IOCs) such as IP addresses, domains, or file hashes were provided in the source articles.\n\n## Cyber Observables — Hunting Hints\nThe following patterns may help identify the use of SystemKiller or similar BYOVD tools:\n\n| Type | Value | Description |\n|---|---|---|\n| File Name | `KSLDriver.sys` | The loading of this specific, legitimate but vulnerable driver in an environment where it is not expected can be a strong indicator. |\n| Event ID | 7045 | In the Windows System Event Log, look for the creation of new services, especially those related to suspicious drivers. |\n| Log Source | EDR/AV Tamper Alerts | Any alert indicating that a security agent's process or service was unexpectedly terminated should be investigated with high priority. |\n| Process Name | `[security_agent].exe` | Monitor for the termination of known security processes. A series of these terminations in a short period is highly suspicious. |\n\n## Detection & Response\n- **Driver Load Monitoring**: Monitor for the loading of known vulnerable drivers. Maintain an allowlist of approved drivers and alert on any deviations. [`D3-DLIC`](https://d3fend.mitre.org/technique/d3f:DriverLoadIntegrityChecking)\n- **Tamper Protection**: Ensure that all endpoint security solutions have tamper protection enabled and that alerts for tampering events are escalated immediately.\n- **Behavioral Analysis**: Use behavioral detection rules to look for a sequence of events, such as the loading of a driver followed by the termination of security processes. This pattern is more resilient than looking for a single indicator. [`D3-PA`](https://d3fend.mitre.org/technique/d3f:ProcessAnalysis)\n\n## Mitigation\n- **Application Control**: Implement strict application control policies to prevent the execution of unauthorized executables and drivers. This can prevent the initial dropping and running of tools like SystemKiller.\n- **Vulnerable Driver Blocking**: Microsoft has introduced a 'Vulnerable Driver Blocklist' feature in Windows. Organizations should ensure this feature is enabled to prevent the loading of known malicious or vulnerable drivers.\n- **Hypervisor-Protected Code Integrity (HVCI)**: Enable HVCI where possible. This uses virtualization-based security to protect kernel-mode processes against injection and execution of malicious code.\n- **Least Privilege Access**: Ensure that user accounts do not have administrative privileges unless absolutely necessary, as this is often a prerequisite for loading drivers.",
+  "twitter_post": "Emperador ransomware uses 'SystemKiller', a custom BYOVD tool, to disable EDRs from 30 vendors. It abuses a legitimate Microsoft-signed driver to gain kernel access and neutralize defenses before encryption. #BYOVD #Ransomware #EDR",
+  "meta_description": "The Emperador ransomware group uses a custom tool, SystemKiller, to disable endpoint security from 30 vendors using a Bring Your Own Vulnerable Driver (BYOVD) attack.",
+  "category": [
+    "Malware",
+    "Ransomware",
+    "Threat Actor"
+  ],
+  "severity": "high",
+  "entities": [
+    {
+      "name": "Emperador",
+      "type": "threat_actor",
+      "url": "https://malpedia.caad.fkie.fraunhofer.de/actor/emperador"
+    },
+    {
+      "name": "Imperialis",
+      "type": "threat_actor"
+    },
+    {
+      "name": "SystemKiller",
+      "type": "malware"
+    },
+    {
+      "name": "Microsoft",
+      "type": "vendor",
+      "url": "https://www.microsoft.com/security"
+    },
+    {
+      "name": "CrowdStrike",
+      "type": "vendor",
+      "url": "https://www.crowdstrike.com/"
+    },
+    {
+      "name": "SentinelOne",
+      "type": "vendor",
+      "url": "https://www.sentinelone.com/"
+    },
+    {
+      "name": "Microsoft Defender",
+      "type": "product",
+      "url": "https://www.microsoft.com/en-us/security/business/endpoint-security/microsoft-defender-endpoint"
+    },
+    {
+      "name": "Symantec",
+      "type": "vendor",
+      "url": "https://www.symantec.com"
+    },
+    {
+      "name": "Nestlé",
+      "type": "company",
+      "url": "https://www.nestle.com/"
+    }
+  ],
+  "cves": [],
+  "sources": [
+    {
+      "url": "https://aviatrix.ai/threat-research-center/emperador-ransomware-systemkiller-byovd-disable-security-2026/",
+      "title": "Emperador Ransomware Deploys 'SystemKiller' BYOVD Tool to Disable 30 EDR Vendors Before Encryption",
+      "friendly_name": "Aviatrix",
+      "website": "aviatrix.ai",
+      "date": "2026-12-10"
+    },
+    {
+      "url": "https://www.helpnetsecurity.com/2026/12/09/nestle-cyberattack-breach-claims/",
+      "title": "Nestlé confirms data breach after hackers claim massive data theft",
+      "friendly_name": "Help Net Security",
+      "website": "helpnetsecurity.com",
+      "date": "2026-12-09"
+    }
+  ],
+  "events": [],
+  "mitre_techniques": [
+    {
+      "id": "T1562.001",
+      "name": "Impair Defenses: Disable or Modify Tools",
+      "tactic": "Defense Evasion"
+    },
+    {
+      "id": "T1068",
+      "name": "Exploitation for Privilege Escalation",
+      "tactic": "Privilege Escalation"
+    },
+    {
+      "id": "T1211",
+      "name": "Exploitation for Defense Evasion",
+      "tactic": "Defense Evasion"
+    },
+    {
+      "id": "T1036.005",
+      "name": "Masquerade Task or Service",
+      "tactic": "Defense Evasion"
+    }
+  ],
+  "mitre_mitigations": [
+    {
+      "id": "M1038",
+      "name": "Execution Prevention",
+      "description": "Using application control and driver blocklists can prevent the execution of the malicious tool and the loading of the vulnerable driver.",
+      "domain": "enterprise"
+    },
+    {
+      "id": "M1045",
+      "name": "Code Signing",
+      "description": "Enforcing policies that block drivers not signed by trusted developers or that are known to be vulnerable is a key defense against BYOVD.",
+      "domain": "enterprise"
+    },
+    {
+      "id": "M1040",
+      "name": "Behavior Prevention on Endpoint",
+      "description": "EDR tamper protection and behavioral rules designed to detect the termination of security processes are crucial last lines of defense.",
+      "domain": "enterprise"
+    },
+    {
+      "id": "M1028",
+      "name": "Operating System Configuration",
+      "description": "Enabling security features like Hypervisor-Protected Code Integrity (HVCI) can provide hardware-level protection against malicious kernel-mode code.",
+      "domain": "enterprise"
+    }
+  ],
+  "d3fend_countermeasures": [],
+  "iocs": [],
+  "cyber_observables": [
+    {
+      "type": "file_name",
+      "value": "KSLDriver.sys",
+      "description": "The legitimate but vulnerable Microsoft-signed driver abused by the SystemKiller tool to gain kernel-level privileges.",
+      "context": "File system monitoring, driver load monitoring.",
+      "confidence": "high"
+    },
+    {
+      "type": "event_id",
+      "value": "7045",
+      "description": "Windows System Event Log ID for 'A service was installed in the system.' Could indicate the installation of the malicious driver service.",
+      "context": "Windows Event Log monitoring.",
+      "confidence": "medium"
+    },
+    {
+      "type": "command_line_pattern",
+      "value": "taskkill /F /IM [security_product].exe",
+      "description": "Pattern of forcefully terminating known EDR/AV processes via command line.",
+      "context": "Command line logging, EDR.",
+      "confidence": "high"
+    },
+    {
+      "type": "log_source",
+      "value": "EDR Tamper Protection Alerts",
+      "description": "Direct alerts from security products that their processes or services are being tampered with or terminated.",
+      "context": "EDR/AV management console, SIEM.",
+      "confidence": "high"
+    }
+  ],
+  "tags": [
+    "SystemKiller",
+    "Emperador",
+    "Ransomware",
+    "BYOVD",
+    "EDR Evasion",
+    "Kernel",
+    "Malware"
+  ],
+  "extract_datetime": "2026-12-10T15:00:00.000Z",
+  "impact_scope": {
+    "geographic_scope": "global",
+    "industries_affected": [
+      "Finance",
+      "Technology",
+      "Manufacturing"
+    ]
+  },
+  "pub_date": "2026-12-10",
+  "reading_time_minutes": 5,
+  "createdAt": "2026-12-10T15:00:00.000Z",
+  "updatedAt": "2026-12-10T15:00:00.000Z"
+}

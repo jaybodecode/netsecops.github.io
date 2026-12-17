@@ -1,0 +1,59 @@
+title: vBulletin CVE-2026-137330 Exploitation Attempt
+id: 2b8c1f9a-8d7e-4b6f-9c2a-1f8d7e6b5a4d
+status: experimental
+description: Detects attempts to exploit the vBulletin 'vBulletin2Shell' RCE vulnerability (CVE-2026-137330) by looking for POST requests to the vulnerable endpoint.
+references:
+  - https://aviatrix.ai/threat-research-center/critical-vbulletin-flaw-cve-2026-137330-unauthenticated-rce-2026/
+author: cyber.netsecops.io
+date: 2026-12-05
+tags:
+  - attack.t1190
+  - attack.initial_access
+  - cve.2026.137330
+level: critical
+logsource:
+  category: webserver
+detection:
+  selection:
+    cs-method: 'POST'
+    c-uri-path: '/ajax/render/contententry_editor'
+  condition: selection
+---
+title: vBulletin Post-Exploitation Process Spawn
+id: 5e3a2b1c-9d8f-4a7b-8c6d-2f1e9d8c7b6a
+status: experimental
+description: Detects web server processes spawning suspicious child processes, which may indicate successful RCE exploitation of a web application like vBulletin (CVE-2026-137330).
+references:
+  - https://aviatrix.ai/threat-research-center/critical-vbulletin-flaw-cve-2026-137330-unauthenticated-rce-2026/
+author: cyber.netsecops.io
+date: 2026-12-05
+tags:
+  - attack.t1059
+  - attack.execution
+  - cve.2026.137330
+level: high
+logsource:
+  category: process_creation
+detection:
+  selection_parent:
+    ParentImage|endswith:
+      - '\httpd.exe'
+      - '\apache2.exe'
+      - '/httpd'
+      - '/apache2'
+      - '/php-fpm'
+  selection_child:
+    Image|endswith:
+      - '\sh.exe'
+      - '\bash.exe'
+      - '\whoami.exe'
+      - '\id.exe'
+      - '\curl.exe'
+      - '\wget.exe'
+      - '/sh'
+      - '/bash'
+      - '/whoami'
+      - '/id'
+      - '/curl'
+      - '/wget'
+  condition: all of selection_*

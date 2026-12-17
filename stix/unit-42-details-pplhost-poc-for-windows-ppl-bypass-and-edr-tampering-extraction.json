@@ -1,0 +1,199 @@
+{
+  "_meta": {
+    "schema_version": "1.0",
+    "generator": "generate-stix-extraction.ts",
+    "model": "gemini-2.5-pro",
+    "extracted_at": "2026-12-02T18:05:18.263Z",
+    "article_slug": "unit-42-details-pplhost-poc-for-windows-ppl-bypass-and-edr-tampering",
+    "article_date": "2026-12-02",
+    "token_usage": {
+      "input_tokens": 148207,
+      "output_tokens": 2542,
+      "cached_tokens": 137734,
+      "total_tokens": 150749,
+      "cache_hit": true,
+      "estimated_cost_usd": 0.055728
+    }
+  },
+  "report_name": "PPLhost PoC Bypasses Windows Protected Process Light Protections",
+  "threat_actors": [],
+  "attack_patterns": [
+    {
+      "name": "Impair Defenses: Disable or Modify Tools",
+      "mitre_id": "T1562.001",
+      "description": "The PPLhost technique is used to tamper with and disable Endpoint Detection and Response (EDR) solutions by gaining code execution within their protected process space."
+    },
+    {
+      "name": "Create or Modify System Process: Windows Service",
+      "mitre_id": "T1543.003",
+      "description": "The PPLhost technique relies on modifying a Windows service's configuration, specifically setting its LaunchProtected registry value and ServiceDll parameter, to run as a PPL process and load a vulnerable DLL."
+    },
+    {
+      "name": "Modify Registry",
+      "mitre_id": "T1112",
+      "description": "The PPLhost technique requires modifying the LaunchProtected and ServiceDll registry values for a target service to configure it to run as a Protected Process Light (PPL) and load a specific vulnerable DLL."
+    },
+    {
+      "name": "DLL Side-Loading",
+      "mitre_id": "T1574.002",
+      "description": "The 'Bring Your Own Vulnerable Service DLL' (BYOVSDLL) technique forces a PPL-configured svchost.exe process to load a specific, attacker-chosen vulnerable DLL to achieve code execution."
+    },
+    {
+      "name": "OS Credential Dumping: LSASS Memory",
+      "mitre_id": "T1003.001",
+      "description": "A primary goal of bypassing Protected Process Light (PPL) with the PPLhost technique is to enable access to the LSASS process memory for credential dumping, often using tools like Mimikatz."
+    },
+    {
+      "name": "Abuse Elevation Control Mechanism",
+      "mitre_id": "T1548",
+      "description": "The PPLhost technique subverts the Windows Protected Process Light (PPL) control, a specialized mechanism for managing process privileges and access, to execute code in a protected context."
+    }
+  ],
+  "malware": [],
+  "tools": [
+    {
+      "name": "PPLhost",
+      "mitre_id": "",
+      "aliases": [],
+      "description": "A proof-of-concept (PoC) tool developed by Unit 42 to demonstrate bypassing Windows Protected Process Light (PPL) protections using 'Bring Your Own Vulnerable Service DLL' (BYOVSDLL) and 'Custom Service Routine' techniques.",
+      "tool_types": [
+        "exploitation",
+        "credential-exploitation"
+      ]
+    },
+    {
+      "name": "Mimikatz",
+      "mitre_id": "S0002",
+      "aliases": [],
+      "description": "Mentioned as a tool used for dumping credentials from the LSASS process memory after Protected Process Light (PPL) protections are bypassed.",
+      "tool_types": [
+        "credential-exploitation"
+      ]
+    }
+  ],
+  "vulnerabilities": [
+    {
+      "name": "Use-After-Free in tapisrv.dll",
+      "cve": "",
+      "description": "A known Use-After-Free vulnerability in an older, but legitimately Microsoft-signed, version of tapisrv.dll was exploited by the PPLhost PoC to execute arbitrary shellcode within a PPL process."
+    }
+  ],
+  "campaigns": [],
+  "identities": [],
+  "locations": [],
+  "infrastructure": [],
+  "observables": [
+    {
+      "type": "file",
+      "name": "tapisrv.dll"
+    }
+  ],
+  "indicators": [
+    {
+      "name": "PPL Service LaunchProtected Key Modification",
+      "indicator_types": [
+        "anomalous-activity"
+      ],
+      "stix_pattern": "",
+      "x_netsecio_sigma_rule": "",
+      "pattern": "title: PPL Service LaunchProtected Key Modification\nid: 9c5b1a3d-8e4f-4b1a-9c8d-1234567890ab\nstatus: experimental\ndescription: Detects modification of the 'LaunchProtected' registry value for a Windows service to '2', which configures it to run as a Protected Process Light (PPL). This is a key step in the PPLhost bypass technique.\nreferences:\n  - https://unit42.paloaltonetworks.com/bypassing-windows-ppl-pplhost/\nauthor: cyber.netsecops.io\ndate: 2026-12-02\ntags:\n  - attack.t1543.003\n  - attack.t1112\nlevel: medium\nlogsource:\n  category: registry_event\n  product: windows\ndetection:\n  selection:\n    TargetObject|contains: '\\SYSTEM\\CurrentControlSet\\Services\\'\n    TargetObject|endswith: '\\LaunchProtected'\n    Details: '2'\n  condition: selection",
+      "description": "Detects modification of the 'LaunchProtected' registry value for a Windows service, which can be used to configure a service to run as a Protected Process Light (PPL) as part of the PPLhost bypass technique."
+    },
+    {
+      "name": "ServiceDll Parameter Modification for PPL Bypass",
+      "indicator_types": [
+        "anomalous-activity"
+      ],
+      "stix_pattern": "",
+      "x_netsecio_sigma_rule": "",
+      "pattern": "title: ServiceDll Parameter Modification for PPL Bypass\nid: 8d4a2b1c-7f3e-4c9a-8b7d-fedcba987654\nstatus: experimental\ndescription: Detects modification of a service's 'ServiceDll' registry parameter. This is a key step in the 'Bring Your Own Vulnerable Service DLL' (BYOVSDLL) technique used by PPLhost to load a vulnerable DLL into a service process.\nreferences:\n  - https://unit42.paloaltonetworks.com/bypassing-windows-ppl-pplhost/\nauthor: cyber.netsecops.io\ndate: 2026-12-02\nfalsepositives:\n  - Legitimate software installers or updaters may modify this value.\nlevel: high\nlogsource:\n  category: registry_event\n  product: windows\ndetection:\n  selection:\n    TargetObject|contains: '\\SYSTEM\\CurrentControlSet\\Services\\'\n    TargetObject|endswith: '\\Parameters\\ServiceDll'\n  filter_legit_procs:\n    Image|endswith:\n      - '\\services.exe'\n      - '\\svchost.exe'\n      - '\\TiWorker.exe'\n      - '\\msiexec.exe'\n  condition: selection and not filter_legit_procs",
+      "description": "Detects modification of a service's 'ServiceDll' parameter, which could indicate an attempt to load a vulnerable DLL into a service process, as seen in the PPLhost 'BYOVSDLL' technique."
+    }
+  ],
+  "relationships": [
+    {
+      "source_name": "PPLhost",
+      "source_type": "tool",
+      "relationship_type": "uses",
+      "target_name": "Impair Defenses: Disable or Modify Tools",
+      "target_type": "attack-pattern"
+    },
+    {
+      "source_name": "PPLhost",
+      "source_type": "tool",
+      "relationship_type": "uses",
+      "target_name": "Create or Modify System Process: Windows Service",
+      "target_type": "attack-pattern"
+    },
+    {
+      "source_name": "PPLhost",
+      "source_type": "tool",
+      "relationship_type": "uses",
+      "target_name": "Modify Registry",
+      "target_type": "attack-pattern"
+    },
+    {
+      "source_name": "PPLhost",
+      "source_type": "tool",
+      "relationship_type": "uses",
+      "target_name": "DLL Side-Loading",
+      "target_type": "attack-pattern"
+    },
+    {
+      "source_name": "PPLhost",
+      "source_type": "tool",
+      "relationship_type": "uses",
+      "target_name": "OS Credential Dumping: LSASS Memory",
+      "target_type": "attack-pattern"
+    },
+    {
+      "source_name": "PPLhost",
+      "source_type": "tool",
+      "relationship_type": "uses",
+      "target_name": "Abuse Elevation Control Mechanism",
+      "target_type": "attack-pattern"
+    },
+    {
+      "source_name": "PPLhost",
+      "source_type": "tool",
+      "relationship_type": "exploits",
+      "target_name": "Use-After-Free in tapisrv.dll",
+      "target_type": "vulnerability"
+    },
+    {
+      "source_name": "Mimikatz",
+      "source_type": "tool",
+      "relationship_type": "uses",
+      "target_name": "OS Credential Dumping: LSASS Memory",
+      "target_type": "attack-pattern"
+    },
+    {
+      "source_name": "PPL Service LaunchProtected Key Modification",
+      "source_type": "indicator",
+      "relationship_type": "indicates",
+      "target_name": "Modify Registry",
+      "target_type": "attack-pattern"
+    },
+    {
+      "source_name": "PPL Service LaunchProtected Key Modification",
+      "source_type": "indicator",
+      "relationship_type": "indicates",
+      "target_name": "Create or Modify System Process: Windows Service",
+      "target_type": "attack-pattern"
+    },
+    {
+      "source_name": "ServiceDll Parameter Modification for PPL Bypass",
+      "source_type": "indicator",
+      "relationship_type": "indicates",
+      "target_name": "DLL Side-Loading",
+      "target_type": "attack-pattern"
+    },
+    {
+      "source_name": "ServiceDll Parameter Modification for PPL Bypass",
+      "source_type": "indicator",
+      "relationship_type": "indicates",
+      "target_name": "Modify Registry",
+      "target_type": "attack-pattern"
+    }
+  ]
+}
