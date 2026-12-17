@@ -1,0 +1,54 @@
+title: Potential Secret Leakage in CI/CD Logs
+id: 2b1a3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d
+status: experimental
+description: Detects patterns resembling private keys or API tokens being printed in application or build logs, which could indicate a secret management failure.
+references:
+  - https://thehackernews.com/2026/12/hackers-breach-julia-programming.html
+author: cyber.netsecops.io
+date: 2026-12-17
+tags:
+  - attack.t1552.006
+level: high
+logsource:
+  category: application
+detection:
+  selection:
+    keywords:
+      - '-----BEGIN'
+      - 'PRIVATE KEY-----'
+      - 'ghp_'
+      - 'gho_'
+      - 'ghu_'
+      - 'ghs_'
+      - 'ghr_'
+      - 'pypi-AgEIcHlwaS5vcmc'
+  condition: selection
+falsepositives:
+  - Legitimate logging of public keys or certificate parts.
+  - Test data in non-production environments.
+---
+title: Anomalous AWS API Call from CI/CD IAM User
+id: 6f5e4d3c-2b1a-4987-b6a5-4c3d2e1f0b9a
+status: experimental
+description: >
+  Monitors for unusual AWS API calls from IAM users associated with CI/CD systems, especially when originating from unexpected IP ranges. This was the detection vector in the Julia language breach.
+references:
+  - https://thehackernews.com/2026/12/hackers-breach-julia-programming.html
+author: cyber.netsecops.io
+date: 2026-12-17
+tags:
+  - attack.t1078.004
+level: medium
+logsource:
+  product: aws
+  service: cloudtrail
+detection:
+  selection:
+    userIdentity.arn|contains: 'role/ci-cd-'
+  filter:
+    sourceIPAddress|cidr:
+      - 192.0.2.0/24 # Placeholder for known CI/CD runner IP ranges
+  condition: selection and not filter
+falsepositives:
+  - Legitimate administrative action from an unusual location.
+  - CI/CD provider adding new IP ranges.

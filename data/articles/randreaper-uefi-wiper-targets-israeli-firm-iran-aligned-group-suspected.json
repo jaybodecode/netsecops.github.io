@@ -1,0 +1,227 @@
+{
+  "id": "be89d276-838e-49e2-9d12-81e43b03fd60",
+  "slug": "randreaper-uefi-wiper-targets-israeli-firm-iran-aligned-group-suspected",
+  "headline": "New 'RandReaper' UEFI Wiper Attributed to Iran-Aligned Group 'Rusty Boots'",
+  "title": "RandReaper: New UEFI Wiper Hits Israeli Firm",
+  "summary": "Security researchers have uncovered a new destructive UEFI wiper malware named 'RandReaper.' Written in Rust, the wiper was used in an attack against an Israeli construction and manufacturing firm with ties to the defense industry. The attack, which aimed to render systems unbootable, is attributed to a newly identified, suspected Iran-aligned threat actor dubbed 'Rusty Boots.' While the wiper's objective was sophisticated, researchers noted its execution was flawed, as it lacked a mechanism to bypass UEFI Secure Boot.",
+  "full_report": "## Executive Summary\nOn December 16, 2026, researchers from **[ESET](https://www.eset.com)** published an analysis of a destructive cyberattack that targeted an Israeli company in late March 2026. The attack deployed a novel UEFI (Unified Extensible Firmware Interface) wiper named **RandReaper**. This malware, written in the Rust programming language, is designed to corrupt the pre-OS boot environment by overwriting every block device with random data, rendering the system inoperable. **ESET** attributes the campaign to a previously unknown threat actor, which it has named **Rusty Boots**, assessing with low to medium confidence that the group is aligned with Iran. This assessment is based on the target's profile, the destructive nature of the payload, and the use of Hebrew-language taunts left on compromised systems.\n\n## Threat Overview\nThe threat actor **Rusty Boots** appears to be a new entrant in the landscape of nation-state-aligned groups. The choice of target—an Israeli construction and device manufacturing firm with indirect links to the military—is consistent with the geopolitical motivations of Iran-aligned actors. The attack's primary goal was destruction, not espionage or financial gain. The **RandReaper** wiper is the group's main tool observed in this campaign. It functions by systematically overwriting all accessible block devices, ensuring data is irrecoverable and the system cannot boot. The attackers also defaced compromised systems by changing the desktop wallpaper and overwriting the Master Boot Record (MBR) with politically motivated messages in Hebrew.\n\n## Technical Analysis\n**RandReaper** is a sophisticated piece of malware due to its targeting of the UEFI firmware, a layer below the main operating system. This makes it highly persistent and difficult to remove through standard OS-level remediation.\n\n*   **Malware**: **RandReaper** is a 64-bit UEFI application written in Rust. Its primary function is to iterate through all `EFI_BLOCK_IO_PROTOCOL` instances and write random data to them, effectively wiping all storage devices. This is an example of [`T1561.002 - Disk Wipe: Disk Content Wipe`](https://attack.mitre.org/techniques/T1561/002/).\n*   **Execution Vector**: A key unanswered question is how the wiper was executed. **RandReaper** is an unsigned binary. On modern Windows systems with UEFI Secure Boot enabled, the firmware should have blocked its execution. Researchers found no evidence of a Secure Boot bypass mechanism ([`T1542.001 - Pre-OS Boot: System Firmware`](https://attack.mitre.org/techniques/T1542/001/)). This suggests either Secure Boot was disabled on the target machines, or the attackers had another method to load the malicious driver, which was not discovered.\n*   **Defacement**: The attackers overwrote the MBR with the message \"Unfortunately, we have destroyed your system\" and changed the wallpaper to an image with Hebrew text. This tactic, [`T1491 - Defacement`](https://attack.mitre.org/techniques/T1491/), serves to intimidate and publicize the attack.\n\n> The use of a UEFI wiper is a significant escalation, but the apparent lack of a Secure Boot bypass indicates a potential gap between the attacker's strategic goals and their technical capabilities. This 'sloppy' execution, as some researchers termed it, does not diminish the destructive impact on systems where it successfully runs.\n\n## Impact Assessment\nFor the targeted Israeli firm, the impact was severe operational disruption and permanent data loss on affected systems. UEFI-level attacks are particularly damaging because they can require physical intervention and specialized tools to restore firmware, if restoration is even possible. Beyond the immediate victim, the emergence of a new wiper and a new threat actor targeting critical industries is a significant development for threat intelligence teams. The attribution to a suspected Iran-aligned group signals a continued focus on destructive attacks in the Middle East. The use of Rust for malware development also follows a growing trend, as the language offers benefits in performance and cross-platform compatibility.\n\n## IOCs — Directly from Articles\nNo specific file hashes, IP addresses, or domains were provided in the source articles.\n\n## Cyber Observables — Hunting Hints\nSecurity teams may want to hunt for the following patterns to detect similar threats:\n\n| Type | Value | Description | Context | Confidence |\n|---|---|---|---|---|\n| `log_source` | `UEFI/BIOS Logs` | Look for errors related to Secure Boot policy violations or the loading of unsigned drivers/applications during the boot process. | Firmware-level event logs | high |\n| `file_path` | `EFI\\Boot\\bootx64.efi` | Unauthorized modification of the default bootloader file on the EFI System Partition (ESP) is a key indicator of a UEFI bootkit or wiper. | File integrity monitoring on the ESP | high |\n| `registry_key` | `HKEY_LOCAL_MACHINE\\SYSTEM\\CurrentControlSet\\Control\\SecureBoot\\State` | Monitor for changes to the Secure Boot state in the Windows registry, which could indicate tampering. | Windows Registry monitoring | medium |\n| `event_id` | `3001` | In Windows System event log, Event ID 3001 from source `Microsoft-Windows-CodeIntegrity` can indicate a Secure Boot policy violation. | Windows Event Logs | medium |\n\n## Detection & Response\nDetecting UEFI-level threats is challenging and requires specialized tools.\n\n*   **Firmware Integrity Monitoring**: Use tools that can verify the integrity of the UEFI firmware against a known-good baseline. Technologies like Intel Boot Guard or AMD Secure Boot can help ensure firmware integrity.\n*   **Secure Boot**: Ensure UEFI Secure Boot is enabled and properly configured on all endpoints. This is the primary defense against unsigned UEFI applications like **RandReaper**. Use **[D3FEND's Bootloader Authentication (D3-BA)](https://d3fend.mitre.org/technique/d3f:BootloaderAuthentication)**.\n*   **Endpoint Detection and Response (EDR)**: While EDR operates at the OS level, it may detect the dropper or exploit used to deploy the UEFI wiper. Monitor for suspicious PowerShell commands or processes that attempt to interact with firmware variables or mount the EFI System Partition.\n\n## Mitigation\nPreventing UEFI attacks requires hardening the lowest levels of a system.\n\n1.  **Enable and Enforce Secure Boot**: This is the most critical mitigation. Ensure Secure Boot is active across the entire fleet of endpoints. This is a fundamental component of **[D3FEND's Platform Hardening (D3-PH)](https://d3fend.mitre.org/technique/d3f:PlatformHardening)**.\n2.  **Patch Firmware**: Keep system BIOS/UEFI firmware updated. Vendors may release updates that patch vulnerabilities used to bypass or disable Secure Boot.\n3.  **Restrict Administrative Privileges**: The deployment of a UEFI wiper likely requires administrative privileges on the host. Adhering to the principle of least privilege can prevent the initial execution of the malware dropper.\n4.  **Data Backup and Recovery**: For destructive attacks like this, having a robust, offline, and immutable backup strategy is the only way to recover. Ensure backups are regularly tested.",
+  "twitter_post": "ESET uncovers 'RandReaper,' a new UEFI wiper written in Rust. Deployed by suspected Iran-aligned group 'Rusty Boots' against an Israeli firm. Aims to corrupt boot process but execution was flawed. #Wiper #UEFI #Malware #ThreatIntel",
+  "meta_description": "Security researchers detail 'RandReaper,' a new UEFI data-wiping malware used by a suspected Iran-aligned threat actor 'Rusty Boots' in an attack on an Israeli firm.",
+  "category": [
+    "Malware",
+    "Threat Actor",
+    "Cyberattack"
+  ],
+  "severity": "high",
+  "entities": [
+    {
+      "name": "ESET",
+      "type": "security_organization",
+      "url": "https://www.eset.com"
+    },
+    {
+      "name": "Rusty Boots",
+      "type": "threat_actor"
+    },
+    {
+      "name": "RandReaper",
+      "type": "malware"
+    },
+    {
+      "name": "Iran",
+      "type": "other"
+    },
+    {
+      "name": "Israel",
+      "type": "other"
+    }
+  ],
+  "cves": [],
+  "sources": [
+    {
+      "url": "https://www.eset.com/blog/en/research/randreaper-uefi-wiper-targets-israeli-company/",
+      "title": "eset.com",
+      "friendly_name": "ESET",
+      "website": "eset.com"
+    },
+    {
+      "url": "https://medium.com/@y0tz/randreaper-a-sloppy-uefi-wiper-is-still-a-wiper-a8438eaf6e17",
+      "title": "medium.com",
+      "friendly_name": "Medium",
+      "website": "medium.com"
+    },
+    {
+      "url": "https://www.helpnetsecurity.com/2026/12/17/randreaper-uefi-wiper-israeli-firm/",
+      "title": "helpnetsecurity.com",
+      "friendly_name": "Help Net Security",
+      "website": "helpnetsecurity.com"
+    },
+    {
+      "url": "https://www.globenewswire.com/news-release/2026/12/16/3422753/0/en/eset-research-iran-aligned-threat-group-targets-an-israeli-company-with-military-ties.html",
+      "title": "globenewswire.com",
+      "friendly_name": "GlobeNewswire",
+      "website": "globenewswire.com"
+    }
+  ],
+  "events": [
+    {
+      "datetime": "2026-03-31T00:00:00Z",
+      "summary": "Approximate time of the destructive attack against the Israeli company."
+    },
+    {
+      "datetime": "2026-12-16T00:00:00Z",
+      "summary": "ESET publishes its research on the RandReaper wiper and the 'Rusty Boots' threat actor."
+    }
+  ],
+  "mitre_techniques": [
+    {
+      "id": "T1542.001",
+      "name": "Pre-OS Boot: System Firmware",
+      "tactic": "Persistence"
+    },
+    {
+      "id": "T1561.002",
+      "name": "Disk Wipe: Disk Content Wipe",
+      "tactic": "Impact"
+    },
+    {
+      "id": "T1491",
+      "name": "Defacement",
+      "tactic": "Impact"
+    }
+  ],
+  "mitre_mitigations": [
+    {
+      "id": "M1046",
+      "name": "Boot Integrity",
+      "d3fend_techniques": [
+        {
+          "id": "D3-BA",
+          "name": "Bootloader Authentication",
+          "url": "https://d3fend.mitre.org/technique/d3f:BootloaderAuthentication"
+        },
+        {
+          "id": "D3-TBI",
+          "name": "TPM Boot Integrity",
+          "url": "https://d3fend.mitre.org/technique/d3f:TPMBootIntegrity"
+        }
+      ],
+      "description": "Enforcing UEFI Secure Boot is the most direct countermeasure to prevent the execution of unsigned firmware-level code like RandReaper."
+    },
+    {
+      "id": "M1028",
+      "name": "Operating System Configuration",
+      "d3fend_techniques": [
+        {
+          "id": "D3-PH",
+          "name": "Platform Hardening",
+          "url": "https://d3fend.mitre.org/technique/d3f:PlatformHardening"
+        }
+      ],
+      "description": "Properly configuring the operating system and underlying hardware, including enabling virtualization-based security (VBS), can help protect against attacks that attempt to modify system firmware."
+    },
+    {
+      "id": "M1026",
+      "name": "Privileged Account Management",
+      "d3fend_techniques": [
+        {
+          "id": "D3-DAM",
+          "name": "Domain Account Monitoring",
+          "url": "https://d3fend.mitre.org/technique/d3f:DomainAccountMonitoring"
+        },
+        {
+          "id": "D3-LAM",
+          "name": "Local Account Monitoring",
+          "url": "https://d3fend.mitre.org/technique/d3f:LocalAccountMonitoring"
+        },
+        {
+          "id": "D3-SPP",
+          "name": "Strong Password Policy",
+          "url": "https://d3fend.mitre.org/technique/d3f:StrongPasswordPolicy"
+        }
+      ],
+      "description": "Restricting administrative privileges is crucial, as deploying a UEFI wiper likely requires elevated access to the system."
+    }
+  ],
+  "d3fend_countermeasures": [
+    {
+      "technique_id": "D3-BA",
+      "technique_name": "Bootloader Authentication",
+      "url": "https://d3fend.mitre.org/technique/d3f:BootloaderAuthentication",
+      "recommendation": "The primary defense against a threat like RandReaper is to ensure UEFI Secure Boot is enabled and enforced across all endpoints. Secure Boot is a verification mechanism that prevents the loading of any drivers or OS bootloaders that are not signed with an acceptable digital signature. Since RandReaper was an unsigned UEFI application, properly configured Secure Boot should have blocked its execution entirely. IT and security teams must audit their environments to confirm that this feature is active. This can be done via endpoint management tools, scripts that check the relevant registry keys or firmware variables, or manual inspection. Any systems found with Secure Boot disabled should be considered non-compliant and remediated immediately, as they are vulnerable to this and many other types of boot-level malware.",
+      "mitre_mitigation_id": "M1046"
+    },
+    {
+      "technique_id": "D3-FR",
+      "technique_name": "File Restoration",
+      "url": "https://d3fend.mitre.org/technique/d3f:FileRestoration",
+      "recommendation": "In the event of a successful destructive attack by a wiper like RandReaper, detection and prevention have failed, and recovery becomes the only option. A robust and resilient backup strategy is non-negotiable. Organizations must maintain regular, automated backups of critical data and systems. Crucially, these backups must be isolated from the production network to prevent them from being wiped along with the source systems. The 3-2-1 rule (three copies, on two different media, with one off-site/offline) is a vital framework. For maximum resilience against wipers and ransomware, one copy should be immutable or stored in an air-gapped environment. Regular testing of the restoration process is just as important as the backup itself to ensure that recovery is possible in a real incident.",
+      "mitre_mitigation_id": ""
+    },
+    {
+      "technique_id": "D3-PA",
+      "technique_name": "Process Analysis",
+      "url": "https://d3fend.mitre.org/technique/d3f:ProcessAnalysis",
+      "recommendation": "While RandReaper operates at the UEFI level, it must be delivered and installed onto the target system by an OS-level dropper. Detecting this initial stage is key. Security teams should use EDR and SIEM solutions to monitor for the precursor activities. This includes hunting for suspicious PowerShell or command-line activity, especially commands that interact with firmware settings or attempt to mount the EFI System Partition (e.g., using `mountvol`). Any process that attempts to write a new `.efi` file to the ESP is highly suspicious and should be investigated. Baselining normal system behavior and alerting on deviations can help catch the dropper before it successfully deploys the UEFI payload.",
+      "mitre_mitigation_id": "M1049"
+    }
+  ],
+  "iocs": [],
+  "cyber_observables": [
+    {
+      "type": "log_source",
+      "value": "UEFI/BIOS Logs",
+      "description": "Errors related to Secure Boot policy violations or the loading of unsigned drivers/applications during the boot process can be a strong indicator of a UEFI-level attack.",
+      "context": "Firmware-level event logs, which may require specialized tools to access.",
+      "confidence": "high"
+    },
+    {
+      "type": "file_path",
+      "value": "EFI\\Boot\\bootx64.efi",
+      "description": "The default bootloader file on the EFI System Partition (ESP). Unauthorized modification of this file is a key indicator of a UEFI bootkit or wiper attempting to hijack the boot process.",
+      "context": "File integrity monitoring on the ESP, which is often a hidden partition.",
+      "confidence": "high"
+    },
+    {
+      "type": "string_pattern",
+      "value": "Unfortunately, we have destroyed your system",
+      "description": "The specific string written to the Master Boot Record (MBR) by the RandReaper wiper. Finding this string on a disk is a definitive sign of compromise by this malware.",
+      "context": "Disk forensics, MBR analysis",
+      "confidence": "high"
+    },
+    {
+      "type": "process_name",
+      "value": "mountvol",
+      "description": "The 'mountvol' command in Windows can be used to mount the EFI System Partition. Suspicious usage of this command by non-system processes could indicate an attempt to access or modify boot components.",
+      "context": "Command line logging (Event ID 4688), EDR telemetry",
+      "confidence": "medium"
+    }
+  ],
+  "tags": [
+    "randreaper",
+    "wiper",
+    "malware",
+    "uefi",
+    "eset",
+    "rusty boots",
+    "iran",
+    "israel",
+    "rust"
+  ],
+  "extract_datetime": "2026-12-17T15:00:00.000Z",
+  "impact_scope": {
+    "geographic_scope": "national",
+    "countries_affected": [
+      "Israel"
+    ],
+    "industries_affected": [
+      "Manufacturing",
+      "Defense",
+      "Critical Infrastructure"
+    ]
+  },
+  "pub_date": "2026-12-17",
+  "reading_time_minutes": 6,
+  "createdAt": "2026-12-17T15:00:00.000Z",
+  "updatedAt": "2026-12-17T15:00:00.000Z"
+}

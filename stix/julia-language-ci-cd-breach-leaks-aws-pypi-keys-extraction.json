@@ -1,0 +1,111 @@
+{
+  "_meta": {
+    "schema_version": "1.0",
+    "generator": "generate-stix-extraction.ts",
+    "model": "gemini-2.5-pro",
+    "extracted_at": "2026-12-17T22:18:49.069Z",
+    "article_slug": "julia-language-ci-cd-breach-leaks-aws-pypi-keys",
+    "article_date": "2026-12-17",
+    "token_usage": {
+      "input_tokens": 146850,
+      "output_tokens": 1483,
+      "cached_tokens": 137734,
+      "total_tokens": 148333,
+      "cache_hit": true,
+      "estimated_cost_usd": 0.043442
+    }
+  },
+  "report_name": "Julia Language CI/CD Systems Breached, Exposing Cloud and PyPI Keys",
+  "threat_actors": [],
+  "attack_patterns": [
+    {
+      "name": "Unsecured Credentials",
+      "mitre_id": "T1552.006",
+      "description": "The attacker found a secret-sealing key in public build logs and used it to decrypt and access live credentials stored for use by the CI/CD systems, including AWS keys and PyPI tokens."
+    },
+    {
+      "name": "Cloud Accounts",
+      "mitre_id": "T1078.004",
+      "description": "The attacker attempted to use the stolen AWS IAM keys to access cloud resources, which was detected by an external company."
+    }
+  ],
+  "malware": [],
+  "tools": [],
+  "vulnerabilities": [],
+  "campaigns": [],
+  "identities": [
+    {
+      "name": "Julia Project",
+      "identity_class": "organization",
+      "sectors": [
+        "technology"
+      ],
+      "description": "The open-source programming language project whose Continuous Integration (CI) infrastructure was breached, leading to the theft of sensitive credentials."
+    },
+    {
+      "name": "Amazon Web Services",
+      "identity_class": "organization",
+      "sectors": [
+        "technology"
+      ],
+      "description": "Cloud provider whose access keys were stolen from the Julia Project's CI/CD environment."
+    },
+    {
+      "name": "PyPI",
+      "identity_class": "organization",
+      "sectors": [
+        "technology"
+      ],
+      "description": "Python package repository for which publishing tokens were stolen from the Julia Project's CI/CD environment."
+    },
+    {
+      "name": "Cloudflare",
+      "identity_class": "organization",
+      "sectors": [
+        "technology"
+      ],
+      "description": "Cloud provider whose R2 access key was stolen from the Julia Project's CI/CD environment."
+    }
+  ],
+  "locations": [],
+  "infrastructure": [],
+  "observables": [],
+  "indicators": [
+    {
+      "name": "CI/CD Log Secret Leakage Detection",
+      "indicator_types": [
+        "anomalous-activity"
+      ],
+      "stix_pattern": "",
+      "x_netsecio_sigma_rule": "",
+      "pattern": "title: Potential Secret Leakage in CI/CD Logs\nid: 2b1a3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d\nstatus: experimental\ndescription: Detects patterns resembling private keys or API tokens being printed in application or build logs, which could indicate a secret management failure.\nreferences:\n  - https://thehackernews.com/2026/12/hackers-breach-julia-programming.html\nauthor: cyber.netsecops.io\ndate: 2026-12-17\ntags:\n  - attack.t1552.006\nlevel: high\nlogsource:\n  category: application\ndetection:\n  selection:\n    keywords:\n      - '-----BEGIN'\n      - 'PRIVATE KEY-----'\n      - 'ghp_'\n      - 'gho_'\n      - 'ghu_'\n      - 'ghs_'\n      - 'ghr_'\n      - 'pypi-AgEIcHlwaS5vcmc'\n  condition: selection\nfalsepositives:\n  - Legitimate logging of public keys or certificate parts.\n  - Test data in non-production environments.",
+      "description": "Detects the presence of strings that match common private key or API token formats within CI/CD job logs, as described in the Julia breach."
+    },
+    {
+      "name": "Anomalous AWS API Calls from CI User",
+      "indicator_types": [
+        "anomalous-activity"
+      ],
+      "stix_pattern": "",
+      "x_netsecio_sigma_rule": "",
+      "pattern": "title: Anomalous AWS API Call from CI/CD IAM User\nid: 6f5e4d3c-2b1a-4987-b6a5-4c3d2e1f0b9a\nstatus: experimental\ndescription: >\n  Monitors for unusual AWS API calls from IAM users associated with CI/CD systems, especially when originating from unexpected IP ranges. This was the detection vector in the Julia language breach.\nreferences:\n  - https://thehackernews.com/2026/12/hackers-breach-julia-programming.html\nauthor: cyber.netsecops.io\ndate: 2026-12-17\ntags:\n  - attack.t1078.004\nlevel: medium\nlogsource:\n  product: aws\n  service: cloudtrail\ndetection:\n  selection:\n    userIdentity.arn|contains: 'role/ci-cd-'\n  filter:\n    sourceIPAddress|cidr:\n      - 192.0.2.0/24 # Placeholder for known CI/CD runner IP ranges\n  condition: selection and not filter\nfalsepositives:\n  - Legitimate administrative action from an unusual location.\n  - CI/CD provider adding new IP ranges.",
+      "description": "Detects AWS CloudTrail events where an IAM user associated with CI/CD systems makes API calls from an IP address outside of expected ranges, indicating a potential credential compromise."
+    }
+  ],
+  "relationships": [
+    {
+      "source_name": "CI/CD Log Secret Leakage Detection",
+      "source_type": "indicator",
+      "relationship_type": "indicates",
+      "target_name": "Unsecured Credentials",
+      "target_type": "attack-pattern"
+    },
+    {
+      "source_name": "Anomalous AWS API Calls from CI User",
+      "source_type": "indicator",
+      "relationship_type": "indicates",
+      "target_name": "Cloud Accounts",
+      "target_type": "attack-pattern"
+    }
+  ]
+}
